@@ -14,8 +14,7 @@ static const char *ESPACO = "colmeia";
 
 esp_err_t armazenamento_iniciar(void)
 {
-    /* Com CONFIG_NVS_ENCRYPTION (produção), o nvs_flash_init cifra a partição padrão com o esquema escolhido
-     * (chave protegida pelo HMAC do eFuse). */
+    /* A NVS não é cifrada (sem eFuse; ver a seção Produção do README). */
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_LOGW(TAG, "NVS cheia ou de outra versão: apagando");

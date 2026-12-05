@@ -11,4 +11,5 @@
   compila no CI (ESP-IDF v5.5.1); diga ao usuário o que rodou e o que ficou para o CI.
 - Versão só em `firmware/version.txt`.
 - Nada de dado de cliente (nome, marca, códigos, quantidades): exemplos são inventados.
-- Não ligue nada de produção (`sdkconfig.defaults.producao`) no `sdkconfig.defaults`: queima eFuse.
+- Nada de secure boot, flash encryption ou NVS cifrada (queimam eFuse): o dono decidiu que o aparelho, que só
+  acende luz, fica sem assinatura (ver a seção Produção do README).

@@ -4,7 +4,7 @@ firmware/sdkconfig
 firmware/sdkconfig.old
 firmware/managed_components/
 firmware/dependencies.lock
-# A chave de assinatura nunca entra no repositório (é segredo do CI).
+# Chaves nunca entram no repositório.
 firmware/chave-assinatura.pem
 *.pem
 

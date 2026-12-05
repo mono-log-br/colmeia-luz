@@ -1,5 +1,5 @@
-# Release por tag v* (ex.: v0.1.1): compila a imagem de PRODUÇÃO (sdkconfig.defaults.producao, assinada com a
-# chave do segredo FIRMWARE_CHAVE_ASSINATURA) e anexa ao release o colmeia-luz.bin e o colmeia-luz.json
+# Release por tag v* (ex.: v0.1.1): compila a imagem de PRODUÇÃO (sdkconfig.defaults.producao, sem assinatura) e
+# anexa ao release o colmeia-luz.bin e o colmeia-luz.json
 # ({versao, versaoCodigo, versaoMinima, sha256}). Publicar no servidor da API é manual (ver o README).
 name: Release
 
@@ -30,17 +30,6 @@ jobs:
           echo "codigo=$(codigo "$versao")" >> "$GITHUB_OUTPUT"
           echo "minima=$(codigo "$minima")" >> "$GITHUB_OUTPUT"
 
-      - name: Chave de assinatura (segredo do CI)
-        env:
-          CHAVE: ${{ secrets.FIRMWARE_CHAVE_ASSINATURA }}
-        run: |
-          if [ -z "$CHAVE" ]; then
-            echo "::error::Falta o segredo FIRMWARE_CHAVE_ASSINATURA (ver a seção Produção do README)."
-            exit 1
-          fi
-          umask 077
-          printf '%s\n' "$CHAVE" > firmware/chave-assinatura.pem
-
       - name: Compilar (produção)
         uses: espressif/esp-idf-ci-action@v1
         with:
@@ -48,10 +37,6 @@ jobs:
           target: esp32c6
           path: firmware
           command: idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.producao" build
-
-      - name: Apagar a chave
-        if: always()
-        run: sudo rm -f firmware/chave-assinatura.pem
 
       - name: colmeia-luz.bin e colmeia-luz.json
         run: |
@@ -62,7 +47,7 @@ jobs:
             "${{ steps.versao.outputs.versao }}" "${{ steps.versao.outputs.codigo }}" \
             "${{ steps.versao.outputs.minima }}" "$sha" > saida/colmeia-luz.json
           cat saida/colmeia-luz.json
-          # Para a primeira gravação de uma placa de produção (bootloader assinado e tabela de partições).
+          # Para a primeira gravação de uma placa pela USB (bootloader e tabela de partições).
           cp firmware/build/bootloader/bootloader.bin saida/bootloader.bin
           cp firmware/build/partition_table/partition-table.bin saida/partition-table.bin
           cp firmware/build/ota_data_initial.bin saida/ota_data_initial.bin
@@ -73,5 +58,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --title "colmeia-luz ${{ steps.versao.outputs.versao }}" \
-            --notes "Firmware de produção (assinado). Publicação no servidor da API: ver o README." \
+            --notes "Firmware de produção. Publicação no servidor da API: ver o README." \
             saida/* || gh release upload "$GITHUB_REF_NAME" saida/* --clobber
