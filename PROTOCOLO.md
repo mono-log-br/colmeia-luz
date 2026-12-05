@@ -106,8 +106,14 @@ Dados `{}`. Todo evento (qualquer um) conta como notícia da API; comentário (`
 
 ## Sem notícia
 
-**70 s sem evento nenhum**, ou o fluxo caído: o aparelho apaga todos os nichos e mostra o sinal de sem conexão, e
-tenta reconectar. Luz velha é pior que luz apagada: não há "manter o último quadro".
+**70 s sem evento nenhum:** o aparelho apaga todos os nichos, mostra o sinal de sem conexão e tenta reconectar. Luz
+velha é pior que luz apagada: não há "manter o último quadro" além disso.
+
+**Carência da reconexão.** A API encerra o fluxo de tempos em tempos (a duração máxima, uma atualização dela). Quando o
+fluxo cai estando conectado e com o mapa, o aparelho mantém o último mapa e o último quadro por até **10 s** enquanto
+reconecta, sem o sinal de sem conexão, e nunca além dos 70 s desde o último evento. Uma falha seguida dentro da
+carência não a renova. Ela acaba no mapa da conexão nova (que traz o quadro dela), no 401, na atualização ou no prazo:
+então apaga como acima. Queda sem mapa, ou pelo cão de guarda, não tem carência.
 
 ## Sinais do próprio aparelho
 

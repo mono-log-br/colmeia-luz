@@ -8,6 +8,7 @@ void luz_cx_iniciar(luz_conexao_t *cx)
     cx->ultimo_evento_ms = 0;
     cx->tentativas = 0;
     cx->retry_ms = 0;
+    cx->carencia_ate_ms = 0;
 }
 
 void luz_cx_configuracao(luz_conexao_t *cx)
@@ -15,11 +16,13 @@ void luz_cx_configuracao(luz_conexao_t *cx)
     cx->estado = LUZ_CX_CONFIGURACAO;
     cx->aberta = false;
     cx->tem_mapa = false;
+    cx->carencia_ate_ms = 0;
 }
 
 void luz_cx_atualizando(luz_conexao_t *cx)
 {
     cx->estado = LUZ_CX_ATUALIZANDO;
+    cx->carencia_ate_ms = 0;
 }
 
 uint32_t luz_cx_espera(luz_conexao_t *cx, uint32_t sorteio)
@@ -78,6 +81,7 @@ void luz_cx_evento(luz_conexao_t *cx, int64_t agora_ms)
 void luz_cx_mapa(luz_conexao_t *cx)
 {
     cx->tem_mapa = true;
+    cx->carencia_ate_ms = 0; /* o mapa novo substitui o que a carência segurava */
 }
 
 void luz_cx_retry(luz_conexao_t *cx, uint32_t retry_ms)
@@ -85,8 +89,18 @@ void luz_cx_retry(luz_conexao_t *cx, uint32_t retry_ms)
     cx->retry_ms = retry_ms;
 }
 
-uint32_t luz_cx_queda(luz_conexao_t *cx, uint32_t sorteio)
+uint32_t luz_cx_queda(luz_conexao_t *cx, int64_t agora_ms, uint32_t sorteio)
 {
+    if (cx->estado == LUZ_CX_CONECTADO && cx->aberta && cx->tem_mapa) {
+        int64_t ate = agora_ms + LUZ_CARENCIA_MS;
+        int64_t limite = cx->ultimo_evento_ms + LUZ_SEM_NOTICIA_MS;
+        cx->carencia_ate_ms = ate < limite ? ate : limite;
+        if (cx->carencia_ate_ms <= agora_ms) {
+            cx->carencia_ate_ms = 0;
+        }
+    } else if (!luz_cx_em_carencia(cx, agora_ms)) {
+        cx->carencia_ate_ms = 0;
+    }
     cx->aberta = false;
     cx->tem_mapa = false;
     if (cx->estado == LUZ_CX_CONECTADO) {
@@ -102,13 +116,21 @@ bool luz_cx_vencido(const luz_conexao_t *cx, int64_t agora_ms)
     return cx->aberta && agora_ms - cx->ultimo_evento_ms >= LUZ_SEM_NOTICIA_MS;
 }
 
-bool luz_cx_pode_acender(const luz_conexao_t *cx)
+bool luz_cx_em_carencia(const luz_conexao_t *cx, int64_t agora_ms)
 {
-    return cx->estado == LUZ_CX_CONECTADO && cx->aberta && cx->tem_mapa;
+    return cx->carencia_ate_ms > 0 && agora_ms < cx->carencia_ate_ms;
 }
 
-luz_sinal_t luz_cx_sinal(const luz_conexao_t *cx)
+bool luz_cx_pode_acender(const luz_conexao_t *cx, int64_t agora_ms)
 {
+    return (cx->estado == LUZ_CX_CONECTADO && cx->aberta && cx->tem_mapa) || luz_cx_em_carencia(cx, agora_ms);
+}
+
+luz_sinal_t luz_cx_sinal(const luz_conexao_t *cx, int64_t agora_ms)
+{
+    if (luz_cx_em_carencia(cx, agora_ms)) {
+        return LUZ_SINAL_APAGADO; /* reconectando dentro da carência: nada de âmbar */
+    }
     switch (cx->estado) {
     case LUZ_CX_CONFIGURACAO:
         return LUZ_SINAL_CONFIGURACAO;

@@ -46,7 +46,7 @@ TESTE(respostas_401_404_e_outras)
     luz_cx_iniciar(&cx);
     CONFERIR_INT(LUZ_CX_APAGAR_TOKEN, luz_cx_resposta(&cx, 401, 0, 0, &espera));
     CONFERIR_INT(LUZ_CX_CONFIGURACAO, cx.estado);
-    CONFERIR_INT(LUZ_SINAL_CONFIGURACAO, luz_cx_sinal(&cx));
+    CONFERIR_INT(LUZ_SINAL_CONFIGURACAO, luz_cx_sinal(&cx, 0));
 
     luz_cx_iniciar(&cx);
     CONFERIR_INT(LUZ_CX_ESPERAR, luz_cx_resposta(&cx, 404, 0, 0, &espera));
@@ -55,7 +55,7 @@ TESTE(respostas_401_404_e_outras)
     CONFERIR_INT(1000, espera);
     CONFERIR_INT(LUZ_CX_ESPERAR, luz_cx_resposta(&cx, -1, 0, 0, &espera)); /* sem resposta */
     CONFERIR_INT(2000, espera);
-    CONFERIR_INT(LUZ_SINAL_CONECTANDO, luz_cx_sinal(&cx));
+    CONFERIR_INT(LUZ_SINAL_CONECTANDO, luz_cx_sinal(&cx, 0));
 }
 
 TESTE(conecta_e_so_acende_depois_do_mapa)
@@ -63,17 +63,17 @@ TESTE(conecta_e_so_acende_depois_do_mapa)
     luz_conexao_t cx;
     uint32_t espera;
     luz_cx_iniciar(&cx);
-    CONFERIR(!luz_cx_pode_acender(&cx));
+    CONFERIR(!luz_cx_pode_acender(&cx, 0));
     CONFERIR_INT(LUZ_CX_SEGUIR, luz_cx_resposta(&cx, 200, 1000, 0, &espera));
-    CONFERIR(!luz_cx_pode_acender(&cx));
-    CONFERIR_INT(LUZ_SINAL_CONECTANDO, luz_cx_sinal(&cx));
+    CONFERIR(!luz_cx_pode_acender(&cx, 0));
+    CONFERIR_INT(LUZ_SINAL_CONECTANDO, luz_cx_sinal(&cx, 0));
     luz_cx_evento(&cx, 1100); /* um batimento antes do mapa: conectado, mas sem mapa */
     CONFERIR_INT(LUZ_CX_CONECTADO, cx.estado);
-    CONFERIR(!luz_cx_pode_acender(&cx));
+    CONFERIR(!luz_cx_pode_acender(&cx, 0));
     luz_cx_evento(&cx, 1200);
     luz_cx_mapa(&cx);
-    CONFERIR(luz_cx_pode_acender(&cx));
-    CONFERIR_INT(LUZ_SINAL_APAGADO, luz_cx_sinal(&cx));
+    CONFERIR(luz_cx_pode_acender(&cx, 0));
+    CONFERIR_INT(LUZ_SINAL_APAGADO, luz_cx_sinal(&cx, 0));
 }
 
 TESTE(setenta_segundos_sem_evento_apaga)
@@ -90,11 +90,13 @@ TESTE(setenta_segundos_sem_evento_apaga)
     CONFERIR(!luz_cx_vencido(&cx, 25000 + 69999));
     CONFERIR(luz_cx_vencido(&cx, 25000 + 70000));
     /* Quem chama derruba a conexão: nada acende, o sinal é o de sem conexão, e tenta de novo. */
-    espera = luz_cx_queda(&cx, 0);
+    /* Sem carência: os 70 s já passaram. */
+    espera = luz_cx_queda(&cx, 95000, 0);
     CONFERIR_INT(1000, espera);
     CONFERIR_INT(LUZ_CX_SEM_NOTICIA, cx.estado);
-    CONFERIR(!luz_cx_pode_acender(&cx));
-    CONFERIR_INT(LUZ_SINAL_CONECTANDO, luz_cx_sinal(&cx));
+    CONFERIR(!luz_cx_em_carencia(&cx, 95000));
+    CONFERIR(!luz_cx_pode_acender(&cx, 95000));
+    CONFERIR_INT(LUZ_SINAL_CONECTANDO, luz_cx_sinal(&cx, 95000));
     CONFERIR(!luz_cx_vencido(&cx, 500000)); /* fechado: o cão de guarda não conta */
 }
 
@@ -113,12 +115,12 @@ TESTE(evento_zera_as_tentativas)
     luz_conexao_t cx;
     uint32_t espera;
     luz_cx_iniciar(&cx);
-    luz_cx_queda(&cx, 0);
-    luz_cx_queda(&cx, 0);
-    CONFERIR_INT(4000, luz_cx_queda(&cx, 0));
+    luz_cx_queda(&cx, 0, 0);
+    luz_cx_queda(&cx, 0, 0);
+    CONFERIR_INT(4000, luz_cx_queda(&cx, 0, 0));
     luz_cx_resposta(&cx, 200, 0, 0, &espera);
     luz_cx_evento(&cx, 1);
-    CONFERIR_INT(1000, luz_cx_queda(&cx, 0)); /* o fim normal do fluxo volta em 1 s */
+    CONFERIR_INT(1000, luz_cx_queda(&cx, 0, 0)); /* o fim normal do fluxo volta em 1 s */
 }
 
 TESTE(atualizando_mantem_o_sinal)
@@ -127,13 +129,76 @@ TESTE(atualizando_mantem_o_sinal)
     luz_cx_iniciar(&cx);
     luz_cx_atualizando(&cx);
     luz_cx_evento(&cx, 1);
-    CONFERIR_INT(LUZ_SINAL_ATUALIZANDO, luz_cx_sinal(&cx));
-    CONFERIR(!luz_cx_pode_acender(&cx));
+    CONFERIR_INT(LUZ_SINAL_ATUALIZANDO, luz_cx_sinal(&cx, 0));
+    CONFERIR(!luz_cx_pode_acender(&cx, 0));
     CONFERIR_TEXTO("atualizando", luz_cx_nome(cx.estado));
+}
+
+/* O fim planejado do fluxo (a API o encerra a cada poucos minutos): o último quadro fica até 10 s enquanto
+ * reconecta, sem o sinal âmbar, e o mapa da conexão nova acaba com a carência. */
+TESTE(carencia_segura_o_quadro_na_reconexao)
+{
+    luz_conexao_t cx;
+    uint32_t espera;
+    luz_cx_iniciar(&cx);
+    luz_cx_resposta(&cx, 200, 0, 0, &espera);
+    luz_cx_evento(&cx, 100);
+    luz_cx_mapa(&cx);
+    luz_cx_evento(&cx, 20000);
+
+    luz_cx_queda(&cx, 30000, 0);
+    CONFERIR(luz_cx_em_carencia(&cx, 30000));
+    CONFERIR(luz_cx_pode_acender(&cx, 39999));
+    CONFERIR_INT(LUZ_SINAL_APAGADO, luz_cx_sinal(&cx, 39999));
+    CONFERIR(!luz_cx_pode_acender(&cx, 40000));
+    CONFERIR_INT(LUZ_SINAL_CONECTANDO, luz_cx_sinal(&cx, 40000));
+
+    /* Reconectou dentro da carência: segue acendendo o guardado até o mapa novo. */
+    luz_cx_resposta(&cx, 200, 31000, 0, &espera);
+    CONFERIR(luz_cx_pode_acender(&cx, 31000));
+    luz_cx_evento(&cx, 31010);
+    luz_cx_mapa(&cx);
+    CONFERIR(!luz_cx_em_carencia(&cx, 31010));
+    CONFERIR(luz_cx_pode_acender(&cx, 31010));
+}
+
+/* A carência nunca passa dos 70 s desde o último evento, e não abre sem mapa nem depois do 401. */
+TESTE(carencia_tem_limites)
+{
+    luz_conexao_t cx;
+    uint32_t espera;
+    luz_cx_iniciar(&cx);
+    luz_cx_resposta(&cx, 200, 0, 0, &espera);
+    luz_cx_evento(&cx, 0);
+    luz_cx_mapa(&cx);
+    luz_cx_queda(&cx, 65000, 0);
+    CONFERIR(luz_cx_pode_acender(&cx, 69999));
+    CONFERIR(!luz_cx_pode_acender(&cx, 70000));
+
+    /* Queda seguida de outra falha dentro da carência: o prazo não se renova. */
+    luz_cx_resposta(&cx, 503, 66000, 0, &espera);
+    luz_cx_queda(&cx, 66000, 0);
+    CONFERIR(!luz_cx_pode_acender(&cx, 70000));
+
+    luz_cx_iniciar(&cx);
+    luz_cx_resposta(&cx, 200, 0, 0, &espera);
+    luz_cx_evento(&cx, 10); /* conectado, mas sem mapa */
+    luz_cx_queda(&cx, 1000, 0);
+    CONFERIR(!luz_cx_em_carencia(&cx, 1000));
+
+    luz_cx_iniciar(&cx);
+    luz_cx_resposta(&cx, 200, 0, 0, &espera);
+    luz_cx_evento(&cx, 10);
+    luz_cx_mapa(&cx);
+    luz_cx_queda(&cx, 1000, 0);
+    CONFERIR_INT(LUZ_CX_APAGAR_TOKEN, luz_cx_resposta(&cx, 401, 1500, 0, &espera));
+    CONFERIR(!luz_cx_pode_acender(&cx, 1500));
 }
 
 void testes_conexao(void)
 {
+    RODAR(carencia_segura_o_quadro_na_reconexao);
+    RODAR(carencia_tem_limites);
     RODAR(espera_exponencial_ate_30s);
     RODAR(sorteio_ate_20_por_cento);
     RODAR(retry_do_fluxo_e_a_base);

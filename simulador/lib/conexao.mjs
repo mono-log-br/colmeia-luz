@@ -1,6 +1,8 @@
 // As regras da conexão do protocolo, como as do firmware (luz_conexao.c, luz_atualizacao.c, luz_versao.c).
 
 export const SEM_NOTICIA_MS = 70_000;
+// A carência da reconexão: o fluxo que cai saudável mantém o último quadro até isso, nunca além dos 70 s
+export const CARENCIA_MS = 10_000;
 export const ESPERA_404_MS = 60_000;
 export const ESPERA_BASE_MS = 1000;
 export const ESPERA_MAX_MS = 30_000;

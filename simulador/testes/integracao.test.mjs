@@ -92,9 +92,9 @@ test('fluxo desligado (404): espera a de 404 e tenta de novo', async () => {
   });
 });
 
-test('a API encerra o fluxo: o aparelho apaga, respeita o retry: e reconecta recebendo tudo de novo', async () => {
+test('a API encerra o fluxo: sem carência, o aparelho apaga, respeita o retry: e reconecta recebendo tudo de novo', async () => {
   await comServidor({ duracaoMaxMs: 150, retryMs: 30 }, async (falso, api) => {
-    const ap = new Aparelho({ api, token: 'token-falso-de-teste', sorteio: () => 0 });
+    const ap = new Aparelho({ api, token: 'token-falso-de-teste', carenciaMs: 0, sorteio: () => 0 });
     const quedas = [];
     let mapaNaQueda = 'nao-houve';
     ap.on('queda', (motivo, ms) => {
@@ -110,6 +110,40 @@ test('a API encerra o fluxo: o aparelho apaga, respeita o retry: e reconecta rec
     ap.parar();
     await rodando;
   });
+});
+
+test('a API encerra o fluxo: na carência, o último quadro segue aceso até o mapa da conexão nova', async () => {
+  await comServidor({ duracaoMaxMs: 150, retryMs: 30 }, async (falso, api) => {
+    const ap = new Aparelho({ api, token: 'token-falso-de-teste', sorteio: () => 0 });
+    const naQueda = [];
+    ap.on('queda', () => naQueda.push([ap.podeAcender(), ap.sinal(), ap.quadro !== null]));
+    const rodando = ap.rodar();
+    await esperarAte(() => falso.estatisticas.conexoes >= 3);
+    await esperarAte(() => ap.quadro !== null);
+    assert.deepEqual(naQueda[0], [true, 'apagado', true]); // aceso, sem o âmbar
+    ap.parar();
+    await rodando;
+  });
+});
+
+test('a carência acaba: sem reconectar no prazo, apaga', async () => {
+  const ap = new Aparelho({ api: 'http://127.0.0.1:9', token: 't', carenciaMs: 1000 });
+  ap.estado = 'conectado';
+  ap.mapaDaConexao = true;
+  ap.mapa = { nichos: new Map(), saidas: [] };
+  ap.ultimoEvento = { tipo: 'batimento', em: Date.now() };
+  ap.queda('a API fechou o fluxo');
+  assert.equal(ap.podeAcender(), true);
+  assert.equal(ap.podeAcender(Date.now() + 1000), false);
+  assert.notEqual(ap.sinal(Date.now() + 1000), 'apagado');
+  // Não passa dos 70 s desde o último evento
+  ap.ultimoEvento = { tipo: 'batimento', em: Date.now() - 70_000 };
+  ap.estado = 'conectado';
+  ap.mapaDaConexao = true;
+  ap.carenciaAte = 0;
+  ap.queda('queda');
+  assert.equal(ap.podeAcender(), false);
+  assert.equal(ap.mapa, null);
 });
 
 test('sem evento no prazo (o cão de guarda): apaga, fica sem notícia e reconecta', async () => {

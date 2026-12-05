@@ -155,8 +155,8 @@ static void tarefa_desenho(void *arg)
 
         xSemaphoreTake(trava, portMAX_DELAY);
         /* O cão de guarda também aqui: apaga na hora, mesmo que a tarefa do fluxo esteja presa numa leitura. */
-        bool pode = luz_cx_pode_acender(&conexao) && !luz_cx_vencido(&conexao, agora) && tem_mapa;
-        luz_sinal_t sinal = luz_cx_sinal(&conexao);
+        bool pode = luz_cx_pode_acender(&conexao, agora) && !luz_cx_vencido(&conexao, agora) && tem_mapa;
+        luz_sinal_t sinal = luz_cx_sinal(&conexao, agora);
         if (luz_cx_vencido(&conexao, agora)) {
             sinal = LUZ_SINAL_CONECTANDO;
         }

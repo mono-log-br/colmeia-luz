@@ -56,7 +56,7 @@ quebrado em pedaços arbitrários, evento grande demais); o mapa e o quadro (tre
 desconhecido ignorado, quadro inválido apaga, quadro substitui o anterior); o desenho (acende exatamente os índices
 `c` e `b`, `M` = cima e baixo, `B` = só baixo, fita do meio compartilhada, ritmos F/P/L em vários instantes, teto de
 brilho mantendo o tom, teto de corrente proporcional, sinais nos 3 primeiros LEDs); a conexão (401, 404, espera 1,
-2, 4, 8, 16, 30 s com sorteio de até 20%, `retry:`, 70 s sem evento apaga e derruba, batimento conta); a regra de
+2, 4, 8, 16, 30 s com sorteio de até 20%, `retry:`, 70 s sem evento apaga e derruba, carência de 10 s na reconexão, batimento conta); a regra de
 atualização; a versão; o corpo e a resposta do pareamento; o formulário da página.
 
 ## Simulador

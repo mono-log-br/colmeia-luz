@@ -1,6 +1,8 @@
 /*
  * A máquina de estados da conexão com a API: respostas do fluxo (401, 404, outros), quedas, espera exponencial
- * com sorteio, o "retry:" do fluxo e o cão de guarda de 70 s sem evento. Não tem relógio nem sorteio próprios:
+ * com sorteio, o "retry:" do fluxo, o cão de guarda de 70 s sem evento e a carência da reconexão: o fluxo que cai
+ * saudável (a API o encerra a cada poucos minutos) mantém o último quadro por até LUZ_CARENCIA_MS enquanto reconecta,
+ * nunca além dos 70 s desde o último evento. Não tem relógio nem sorteio próprios:
  * quem chama passa o tempo (ms) e um número sorteado.
  */
 #pragma once
@@ -15,6 +17,7 @@ extern "C" {
 #endif
 
 #define LUZ_SEM_NOTICIA_MS 70000
+#define LUZ_CARENCIA_MS 10000
 #define LUZ_ESPERA_404_MS 60000
 #define LUZ_ESPERA_BASE_MS 1000
 #define LUZ_ESPERA_MAX_MS 30000
@@ -41,6 +44,7 @@ typedef struct {
     int64_t ultimo_evento_ms;
     unsigned tentativas;    /* falhas seguidas desde o último evento */
     uint32_t retry_ms;      /* do "retry:" do fluxo; 0 = não veio */
+    int64_t carencia_ate_ms; /* depois da queda, mantém o último quadro até aqui; 0 = sem carência */
 } luz_conexao_t;
 
 void luz_cx_iniciar(luz_conexao_t *cx);
@@ -59,8 +63,12 @@ void luz_cx_mapa(luz_conexao_t *cx);
 
 void luz_cx_retry(luz_conexao_t *cx, uint32_t retry_ms);
 
-/* O fluxo caiu (erro, fim, ou o cão de guarda o derrubou). Apaga tudo; devolve a espera até tentar de novo. */
-uint32_t luz_cx_queda(luz_conexao_t *cx, uint32_t sorteio);
+/* O fluxo caiu (erro, fim, ou o cão de guarda o derrubou); devolve a espera até tentar de novo. Conectado e com mapa,
+ * abre a carência (até LUZ_CARENCIA_MS, nunca além dos 70 s do último evento); senão, apaga tudo. */
+uint32_t luz_cx_queda(luz_conexao_t *cx, int64_t agora_ms, uint32_t sorteio);
+
+/* Na carência: o último mapa e o último quadro continuam valendo (quem chama não os esquece). */
+bool luz_cx_em_carencia(const luz_conexao_t *cx, int64_t agora_ms);
 
 /* Cão de guarda: true quando o fluxo está aberto e passou 70 s sem evento (quem chama derruba a conexão). */
 bool luz_cx_vencido(const luz_conexao_t *cx, int64_t agora_ms);
@@ -68,8 +76,8 @@ bool luz_cx_vencido(const luz_conexao_t *cx, int64_t agora_ms);
 /* A espera da próxima tentativa (1, 2, 4, 8, 16, 30 s, ou a partir do retry:), mais o sorteio. Conta a tentativa. */
 uint32_t luz_cx_espera(luz_conexao_t *cx, uint32_t sorteio);
 
-bool luz_cx_pode_acender(const luz_conexao_t *cx);
-luz_sinal_t luz_cx_sinal(const luz_conexao_t *cx);
+bool luz_cx_pode_acender(const luz_conexao_t *cx, int64_t agora_ms);
+luz_sinal_t luz_cx_sinal(const luz_conexao_t *cx, int64_t agora_ms);
 const char *luz_cx_nome(luz_cx_estado_t estado);
 
 #ifdef __cplusplus

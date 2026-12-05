@@ -4,7 +4,7 @@
 import { EventEmitter } from 'node:events';
 import { LeitorSse } from './sse.mjs';
 import { lerMapa, lerQuadro } from './mapa.mjs';
-import { ESPERA_404_MS, SEM_NOTICIA_MS, espera, regraAtualizacao, versaoCodigo } from './conexao.mjs';
+import { ESPERA_404_MS, SEM_NOTICIA_MS, espera, regraAtualizacao, versaoCodigo, CARENCIA_MS } from './conexao.mjs';
 import { SINAL } from './desenho.mjs';
 
 export const VERSAO = '0.1.0';
@@ -59,12 +59,15 @@ const dormir = (ms, sinal) =>
  * 'queda' (motivo, esperaMs), 'token-recusado', 'atualizar' (regra, versao).
  */
 export class Aparelho extends EventEmitter {
-  constructor({ api, token, versao = VERSAO, semNoticiaMs = SEM_NOTICIA_MS, espera404Ms = ESPERA_404_MS, sorteio = Math.random } = {}) {
+  constructor({ api, token, versao = VERSAO, semNoticiaMs = SEM_NOTICIA_MS, carenciaMs = CARENCIA_MS, espera404Ms = ESPERA_404_MS, sorteio = Math.random } = {}) {
     super();
     this.api = api;
     this.token = token;
     this.versao = versao;
     this.semNoticiaMs = semNoticiaMs;
+    this.carenciaMs = carenciaMs;
+    this.carenciaAte = 0; // depois da queda, o último quadro vale até aqui
+    this.mapaDaConexao = false;
     this.espera404Ms = espera404Ms;
     this.sorteio = sorteio;
     this.estado = 'conectando';
@@ -86,13 +89,20 @@ export class Aparelho extends EventEmitter {
     }
   }
 
-  /** Só acende com o fluxo conectado e o mapa desta conexão, e nunca abaixo da versão mínima. */
-  podeAcender() {
-    return this.estado === 'conectado' && this.mapa !== null && this.regra !== 'ja';
+  /** Na carência da reconexão: o último mapa e quadro continuam acesos. */
+  emCarencia(agora = Date.now()) {
+    return this.mapa !== null && agora < this.carenciaAte;
   }
 
-  sinal() {
+  /** Só acende com o fluxo conectado e o mapa desta conexão (ou na carência), e nunca abaixo da versão mínima. */
+  podeAcender(agora = Date.now()) {
+    if (this.regra === 'ja') return false;
+    return (this.estado === 'conectado' && this.mapaDaConexao && this.mapa !== null) || this.emCarencia(agora);
+  }
+
+  sinal(agora = Date.now()) {
     if (this.estado === 'configuracao') return SINAL.CONFIGURACAO;
+    if (this.emCarencia(agora)) return SINAL.APAGADO;
     if (this.regra === 'ja') return SINAL.ATUALIZANDO;
     if (this.estado === 'conectado') return SINAL.APAGADO;
     return SINAL.CONECTANDO;
@@ -111,6 +121,8 @@ export class Aparelho extends EventEmitter {
     try {
       if (tipo === 'mapa') {
         this.mapa = lerMapa(dados);
+        this.mapaDaConexao = true;
+        this.carenciaAte = 0; // o mapa novo substitui o que a carência segurava
         this.quadro = null; // o quadro velho é do mapa velho
         this.regra = regraAtualizacao(versaoCodigo(this.versao), this.mapa.versao);
         if (this.regra === 'ja') this.emit('atualizar', this.regra, this.mapa.versao);
@@ -152,6 +164,7 @@ export class Aparelho extends EventEmitter {
       await resposta.body?.cancel();
       this.mapa = null;
       this.quadro = null;
+      this.carenciaAte = 0;
       this.mudarEstado('configuracao');
       this.emit('token-recusado');
       return null;
@@ -165,9 +178,12 @@ export class Aparelho extends EventEmitter {
     }
 
     this.conexoes++;
-    this.mapa = null;
-    this.quadro = null;
-    this.regra = 'nada';
+    this.mapaDaConexao = false;
+    if (!this.emCarencia()) {
+      this.mapa = null;
+      this.quadro = null;
+      this.regra = 'nada';
+    }
     let ultimaNoticia = Date.now();
     const leitor = new LeitorSse({
       aoEvento: (tipo, dados) => {
@@ -200,9 +216,20 @@ export class Aparelho extends EventEmitter {
   }
 
   queda(motivo) {
-    // Luz velha é pior que luz apagada: esquece tudo até o próximo mapa.
-    this.mapa = null;
-    this.quadro = null;
+    // O fluxo que cai saudável (a API o encerra de tempos em tempos) segura o último quadro na carência, nunca além dos
+    // 70 s desde o último evento. Fora dela, luz velha é pior que luz apagada: esquece tudo até o próximo mapa.
+    const agora = Date.now();
+    if (this.estado === 'conectado' && this.mapaDaConexao && this.mapa !== null && this.ultimoEvento) {
+      const ate = Math.min(agora + this.carenciaMs, this.ultimoEvento.em + this.semNoticiaMs);
+      this.carenciaAte = ate > agora ? ate : 0;
+    } else if (!this.emCarencia(agora)) {
+      this.carenciaAte = 0;
+    }
+    this.mapaDaConexao = false;
+    if (!this.emCarencia(agora)) {
+      this.mapa = null;
+      this.quadro = null;
+    }
     this.mudarEstado(this.estado === 'conectado' ? 'sem-noticia' : this.estado === 'sem-noticia' ? 'sem-noticia' : 'conectando');
     const ms = espera(this.tentativas++, this.retryMs, this.sorteio());
     this.emit('queda', motivo, ms);

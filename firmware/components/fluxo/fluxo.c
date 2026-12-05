@@ -199,10 +199,16 @@ fluxo_resultado_t fluxo_executar(const char *api, const char *token)
         esp_http_client_close(cliente);
         esp_http_client_cleanup(cliente);
 
-        /* Caiu: apaga tudo (luz velha é pior que apagada) e tenta de novo. */
-        quadro_esquecer();
-        espera = luz_cx_queda(quadro_travar(), esp_random());
+        /* Caiu. Saudável, a carência segura o último quadro enquanto reconecta (o fim planejado do fluxo da API);
+         * senão, apaga tudo (luz velha é pior que apagada). A tarefa de desenho apaga sozinha quando a carência acaba,
+         * e o mapa da conexão nova substitui o guardado. */
+        luz_conexao_t *cx = quadro_travar();
+        espera = luz_cx_queda(cx, quadro_agora_ms(), esp_random());
+        bool carencia = luz_cx_em_carencia(cx, quadro_agora_ms());
         quadro_destravar();
+        if (!carencia) {
+            quadro_esquecer();
+        }
 
         if (estado.atualizar) {
             luz_cx_atualizando(quadro_travar());
