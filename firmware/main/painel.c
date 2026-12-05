@@ -98,6 +98,10 @@ void painel_iniciar(const armazenamento_config_t *configuracao)
         ESP_LOGW("painel", "tela não iniciou: segue sem ela");
     }
     xTaskCreate(tarefa_painel, "painel", 4096, NULL, 3, &tarefa);
+}
+
+void painel_redesenhar(void)
+{
     xTaskNotifyGive(tarefa);
 }
 

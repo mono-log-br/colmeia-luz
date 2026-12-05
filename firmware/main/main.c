@@ -68,6 +68,7 @@ void app_main(void)
     painel_iniciar(&config);
     ESP_ERROR_CHECK(fita_iniciar());
     ESP_ERROR_CHECK(quadro_iniciar(painel_estado));
+    painel_redesenhar(); /* só agora: o desenho lê o quadro, e a tarefa do painel tem prioridade maior que esta */
     atualizacao_iniciar();
     xTaskCreate(tarefa_botao, "botao", 2048, NULL, 2, NULL);
 
