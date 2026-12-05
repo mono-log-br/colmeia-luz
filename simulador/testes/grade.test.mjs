@@ -51,7 +51,7 @@ test('lerMapa e lerQuadro ignoram o que o mapa não tem', () => {
       seq: 3,
       acesos: [
         { n: 'a2', l: 'F', t: 'M', c: 'FFFFFF', r: 'F' },
-        { n: 'A2', l: 'T', t: 'B', c: '00C853', r: 'P' },
+        { n: 'A2', l: 'T', t: 'B', c: '00C853', r: 'F' },
         { n: 'Z9', l: 'F', t: 'B', c: 'FFFFFF', r: 'F' },
         { n: 'A3', l: 'F', t: 'B', c: 'nada', r: 'F' },
       ],

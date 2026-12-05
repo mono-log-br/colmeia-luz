@@ -15,21 +15,21 @@ export const CENARIO = [
     nome: 'ponha aqui B4; A2 completo',
     acesos: [
       { n: 'B4', l: 'F', t: 'M', c: 'FFFFFF', r: 'F' },
-      { n: 'A2', l: 'T', t: 'B', c: '00C853', r: 'P' },
+      { n: 'A2', l: 'T', t: 'B', c: '00C853', r: 'F' },
     ],
   },
   {
     nome: 'tire daqui B4; A2 completo',
     acesos: [
       { n: 'B4', l: 'F', t: 'M', c: 'FF8C00', r: 'P' },
-      { n: 'A2', l: 'T', t: 'B', c: '00C853', r: 'P' },
+      { n: 'A2', l: 'T', t: 'B', c: '00C853', r: 'F' },
     ],
   },
   {
     nome: 'A2 e C1 completos (leve para a mesa)',
     acesos: [
-      { n: 'A2', l: 'T', t: 'B', c: '00C853', r: 'P' },
-      { n: 'C1', l: 'T', t: 'B', c: '00C853', r: 'P' },
+      { n: 'A2', l: 'T', t: 'B', c: '00C853', r: 'F' },
+      { n: 'C1', l: 'T', t: 'B', c: '00C853', r: 'F' },
     ],
   },
   {
@@ -37,8 +37,8 @@ export const CENARIO = [
     acesos: [
       { n: 'D6', l: 'F', t: 'B', c: 'D50000', r: 'L' },
       { n: 'D6', l: 'T', t: 'B', c: 'D50000', r: 'L' },
-      { n: 'B3', l: 'T', t: 'B', c: '00C853', r: 'P' },
-      { n: 'B5', l: 'T', t: 'B', c: '00C853', r: 'P' },
+      { n: 'B3', l: 'T', t: 'B', c: '00C853', r: 'F' },
+      { n: 'B5', l: 'T', t: 'B', c: '00C853', r: 'F' },
     ],
   },
 ];

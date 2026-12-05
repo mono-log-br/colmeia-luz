@@ -142,7 +142,7 @@ mesmo tempo usam só o trecho de baixo (`B`).
 | RECEBENDO (falta peça) | Apagado | Apagado |
 | Ponha aqui (a última leitura, até a seguinte ou 30 s) | `M` branco `FFFFFF`, fixo | Apagado |
 | Tire daqui (desfazer) | `M` âmbar `FF8C00`, `P` | Apagado |
-| COMPLETO (leve para a mesa) | Apagado | `B` verde `00C853`, `P` |
+| COMPLETO (leve para a mesa) | Apagado | `B` verde `00C853`, fixo |
 | RETIDO (falta no fim da onda, pedido cancelado) | `B` vermelho `D50000`, `L` | `B` vermelho `D50000`, `L` |
 
 Sem fita atrás (colmeia encostada na parede), o que é do lado `T` vai para o `F`. Quem decide isso é a API, pelo mapa.
