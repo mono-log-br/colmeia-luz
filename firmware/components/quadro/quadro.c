@@ -137,6 +137,14 @@ bool quadro_versao_publicada(luz_versao_publicada_t *versao)
     return ok;
 }
 
+int64_t quadro_ultimo_evento_ms(void)
+{
+    xSemaphoreTake(trava, portMAX_DELAY);
+    int64_t ms = conexao.ultimo_evento_ms;
+    xSemaphoreGive(trava);
+    return ms;
+}
+
 void quadro_modulo(char *saida, size_t capacidade)
 {
     xSemaphoreTake(trava, portMAX_DELAY);

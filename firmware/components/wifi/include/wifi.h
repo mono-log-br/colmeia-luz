@@ -14,6 +14,9 @@
 /* Conecta na rede do galpão e fica reconectando quando cair. */
 esp_err_t wifi_conectar(const char *ssid, const char *senha);
 
+/* Para a tela: true com IP na rede do galpão, e então o sinal (dBm) e o IP em texto. */
+bool wifi_situacao(int *rssi_dbm, char *ip, size_t capacidade);
+
 /* Espera ter IP. */
 void wifi_esperar_conexao(void);
 

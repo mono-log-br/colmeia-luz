@@ -112,7 +112,9 @@ configuração sozinho.
 
 Nos 3 primeiros LEDs da saída 0 (a folga da ponta da fita de cima, do lado do controlador) e no LED RGB da placa:
 azul pulsando = configuração; âmbar 1 s / 1 s = conectando ou sem notícia há 70 s; ciano = atualizando; apagado =
-conectado. A tela mostra o mesmo por escrito.
+conectado. A tela mostra o mesmo por escrito e, fora do modo de configuração, a rede, o sinal do Wi-Fi
+(ótimo a partir de -55 dBm, bom até -67, regular até -75, fraco abaixo), o IP e há quanto tempo chegou o último evento
+da API (o batimento chega a cada poucos segundos), redesenhando a cada 2 s.
 
 ### Pinos da placa do protótipo (Waveshare ESP32-C6-LCD-1.47)
 

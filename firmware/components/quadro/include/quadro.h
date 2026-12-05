@@ -36,5 +36,8 @@ void quadro_esquecer(void);
 /* Cópia da versão publicada no mapa atual (false sem mapa). */
 bool quadro_versao_publicada(luz_versao_publicada_t *versao);
 
+/* Quando chegou o último evento do fluxo (relógio de quadro_agora_ms); 0 = nenhum desde o boot. */
+int64_t quadro_ultimo_evento_ms(void);
+
 /* Nome do módulo no mapa atual (vazio sem mapa). */
 void quadro_modulo(char *saida, size_t capacidade);

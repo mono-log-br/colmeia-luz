@@ -53,3 +53,4 @@ void testes_desenho(void);
 void testes_conexao(void);
 void testes_atualizacao(void);
 void testes_pareamento(void);
+void testes_painel(void);
