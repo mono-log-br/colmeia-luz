@@ -35,9 +35,9 @@ static void desenhar(void)
     if (modulo[0] == '\0') {
         snprintf(modulo, sizeof(modulo), "%s", config->modulo);
     }
-    /* Só o host da API, sem o https://. */
+    /* Só o host da API, sem o https://, cortado na largura da linha da tela (41 caracteres depois de "API: "). */
     const char *host = strstr(config->api, "://");
-    snprintf(api, sizeof(api), "API: %s", host != NULL ? host + 3 : config->api);
+    snprintf(api, sizeof(api), "API: %.41s", host != NULL ? host + 3 : config->api);
 
     tela_linha_t l[8];
     int n = 0;
