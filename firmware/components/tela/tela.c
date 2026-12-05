@@ -1,8 +1,10 @@
 #include "tela.h"
 
+#include <stdbool.h>
 #include <string.h>
 
 #include "driver/gpio.h"
+#include "driver/ledc.h"
 #include "driver/spi_master.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_panel_io.h"
@@ -12,6 +14,7 @@
 #include "fonte.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "luz_painel.h"
 #include "luz_pareamento.h"
 #include "sdkconfig.h"
 
@@ -21,8 +24,20 @@ static const char *TAG = "tela";
 
 #define LARGURA CONFIG_COLMEIA_TELA_LARGURA
 #define ALTURA CONFIG_COLMEIA_TELA_ALTURA
-#define FAIXA_MAX (FONTE_ALTURA * 2) /* uma linha de texto na escala 2 */
+#define ESPACO 2 /* entre as linhas */
+#define FAIXA_MAX (FONTE_GRANDE_ALTURA + ESPACO) /* uma linha de texto grande e o espaço depois dela */
 #define MARGEM 4
+
+/* O símbolo da mono.log (design/marca/simbolo.svg) no canto de cima, à direita, com metade da altura da tela: a
+ * caixa escura de cantos redondos com a grade 5 x 5 de casas, as acesas formando o M e as outras em amarelo a 14%
+ * sobre a caixa. Desenhado das medidas do SVG (em milésimos da unidade do viewBox de 40), pixel a pixel, sem imagem
+ * guardada. */
+#define LOGO ((ALTURA - 2 * MARGEM) / 2)
+#define LOGO_X (LARGURA - MARGEM - LOGO)
+#define LOGO_CAIXA 0x10C4  /* #141a22 */
+#define LOGO_ACESA 0xFEA1  /* #ffd60a */
+#define LOGO_APAGADA 0x31A3 /* #ffd60a a 14% sobre a caixa */
+static const uint8_t logo_m[5] = { 0x11, 0x1B, 0x15, 0x11, 0x11 }; /* bit 4 = coluna da esquerda */
 
 static esp_lcd_panel_handle_t painel;
 static SemaphoreHandle_t trava;
@@ -50,9 +65,24 @@ esp_err_t tela_iniciar(void)
         return ESP_ERR_NO_MEM;
     }
 
-    gpio_config_t bl = { .pin_bit_mask = 1ULL << CONFIG_COLMEIA_TELA_BL, .mode = GPIO_MODE_OUTPUT };
-    gpio_config(&bl);
-    gpio_set_level(CONFIG_COLMEIA_TELA_BL, 0);
+    /* A luz de fundo por PWM (LEDC; o RMT é das fitas), apagada até a primeira imagem. */
+    ledc_timer_config_t relogio = {
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .duty_resolution = LEDC_TIMER_10_BIT,
+        .timer_num = LEDC_TIMER_0,
+        .freq_hz = 5000,
+        .clk_cfg = LEDC_AUTO_CLK,
+    };
+    ledc_channel_config_t canal = {
+        .gpio_num = CONFIG_COLMEIA_TELA_BL,
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .channel = LEDC_CHANNEL_0,
+        .timer_sel = LEDC_TIMER_0,
+        .duty = 0,
+    };
+    if (ledc_timer_config(&relogio) != ESP_OK || ledc_channel_config(&canal) != ESP_OK) {
+        return ESP_FAIL;
+    }
 
     spi_bus_config_t barramento = {
         .sclk_io_num = CONFIG_COLMEIA_TELA_SCLK,
@@ -112,7 +142,8 @@ esp_err_t tela_iniciar(void)
     esp_lcd_panel_disp_on_off(painel, true);
 
     tela_mostrar(NULL, 0);
-    gpio_set_level(CONFIG_COLMEIA_TELA_BL, 1);
+    ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, 1023 * CONFIG_COLMEIA_TELA_BRILHO / 100);
+    ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
     ESP_LOGI(TAG, "tela %dx%d", LARGURA, ALTURA);
     return ESP_OK;
 }
@@ -129,33 +160,87 @@ static void enviar_faixa(int y, int altura)
     xSemaphoreTake(envio_terminou, pdMS_TO_TICKS(200));
 }
 
-static int desenhar_linha(const tela_linha_t *linha, int y)
+/* Dentro do retângulo de cantos redondos (x0, y0, lado, raio), tudo em milésimos? */
+static bool dentro(int32_t u, int32_t v, int32_t x0, int32_t y0, int32_t lado, int32_t raio)
 {
-    int escala = linha->escala == 2 ? 2 : 1;
-    int altura = FONTE_ALTURA * escala;
-    uint16_t frente = painel_cor(linha->cor);
+    int32_t x = u - x0, y = v - y0;
+    if (x < 0 || y < 0 || x >= lado || y >= lado) {
+        return false;
+    }
+    int32_t cx = x < raio ? raio - x : (x > lado - raio ? x - (lado - raio) : 0);
+    int32_t cy = y < raio ? raio - y : (y > lado - raio ? y - (lado - raio) : 0);
+    return cx * cx + cy * cy <= raio * raio;
+}
+
+/* A cor do símbolo no pixel (x, y) dele, ou 0 fora da caixa (o fundo, preto). */
+static uint16_t cor_do_logo(int x, int y)
+{
+    /* O centro do pixel em milésimos da unidade do SVG (a caixa tem 40). */
+    int32_t u = (int32_t)(2 * x + 1) * 20000 / LOGO, v = (int32_t)(2 * y + 1) * 20000 / LOGO;
+    if (!dentro(u, v, 0, 0, 40000, 9000)) {
+        return 0;
+    }
+    /* Casas de 4 com passo de 5,5 a partir de 7, cantos de 0,8. */
+    int col = (u - 7000) / 5500, lin = (v - 7000) / 5500;
+    if (u >= 7000 && v >= 7000 && col < 5 && lin < 5 &&
+        dentro(u, v, 7000 + col * 5500, 7000 + lin * 5500, 4000, 800)) {
+        return (logo_m[lin] & (0x10 >> col)) ? LOGO_ACESA : LOGO_APAGADA;
+    }
+    return LOGO_CAIXA;
+}
+
+/* Pinta na faixa (que vai para as linhas y0 a y0 + altura da tela) a parte do símbolo que cai nelas. */
+static void pintar_logo(int y0, int altura)
+{
+    for (int fy = 0; fy < altura; fy++) {
+        int y = y0 + fy - MARGEM;
+        if (y < 0 || y >= LOGO) {
+            continue;
+        }
+        for (int x = 0; x < LOGO; x++) {
+            uint16_t cor = cor_do_logo(x, y);
+            faixa[fy * LARGURA + LOGO_X + x] = cor != 0 ? painel_cor(cor) : 0;
+        }
+    }
+}
+
+/* Uma linha da tela (o texto já quebrado: bytes de texto) e o espaço depois dela, com a parte do símbolo ao lado.
+ * A normal usa a fonte 12x24 e a grande a 16x32, cada uma desenhada no seu tamanho. */
+static int desenhar_linha(const char *texto, size_t bytes, bool grande, uint16_t cor, int y)
+{
+    int largura = grande ? FONTE_GRANDE_LARGURA : FONTE_LARGURA;
+    int altura_letra = grande ? FONTE_GRANDE_ALTURA : FONTE_ALTURA;
+    int altura = altura_letra + ESPACO;
+    uint16_t frente = painel_cor(cor);
     memset(faixa, 0, LARGURA * altura * sizeof(uint16_t));
     int x = MARGEM;
-    const char *p = linha->texto != NULL ? linha->texto : "";
-    uint32_t c;
-    while ((c = luz_utf8_proximo(&p)) != 0 && x + FONTE_LARGURA * escala <= LARGURA) {
-        const uint8_t *glifo = fonte_glifo(c);
-        for (int gy = 0; gy < FONTE_ALTURA; gy++) {
-            for (int gx = 0; gx < FONTE_LARGURA; gx++) {
-                if (!(glifo[gy] & (0x80 >> gx))) {
-                    continue;
-                }
-                for (int sy = 0; sy < escala; sy++) {
-                    for (int sx = 0; sx < escala; sx++) {
-                        faixa[(gy * escala + sy) * LARGURA + x + gx * escala + sx] = frente;
-                    }
+    const char *p = texto, *fim = texto + bytes;
+    while (p < fim) {
+        uint32_t c = luz_utf8_proximo(&p);
+        if (c == 0) {
+            break;
+        }
+        const uint8_t *g = grande ? fonte_glifo_grande(c) : fonte_glifo(c);
+        for (int gy = 0; gy < altura_letra; gy++) {
+            uint16_t bits = (uint16_t)((g[2 * gy] << 8) | g[2 * gy + 1]);
+            for (int gx = 0; gx < largura; gx++) {
+                if (bits & (0x8000 >> gx)) {
+                    faixa[gy * LARGURA + x + gx] = frente;
                 }
             }
         }
-        x += FONTE_LARGURA * escala;
+        x += largura;
     }
+    pintar_logo(y, altura);
     enviar_faixa(y, altura);
     return altura;
+}
+
+/* Quantas letras cabem numa linha que começa em y: ao lado do símbolo, até ele; abaixo dele, a largura toda. */
+static int letras_na_linha(int y, bool grande)
+{
+    int fim = y < MARGEM + LOGO ? LOGO_X - MARGEM : LARGURA - MARGEM;
+    return (fim - MARGEM) / (grande ? FONTE_GRANDE_LARGURA : FONTE_LARGURA);
 }
 
 void tela_mostrar(const tela_linha_t *linhas, int n)
@@ -164,17 +249,26 @@ void tela_mostrar(const tela_linha_t *linhas, int n)
         return;
     }
     xSemaphoreTake(trava, portMAX_DELAY);
-    int y = MARGEM;
     memset(faixa, 0, LARGURA * MARGEM * sizeof(uint16_t));
     enviar_faixa(0, MARGEM);
+    int y = MARGEM;
+    /* Linha comprida quebra nas palavras e continua embaixo; a que passa ao lado do símbolo é mais curta. */
     for (int i = 0; i < n && y < ALTURA; i++) {
-        y += desenhar_linha(&linhas[i], y);
-        y += 2;
+        bool grande = linhas[i].escala == 2;
+        const char *texto = linhas[i].texto != NULL ? linhas[i].texto : "";
+        do {
+            const char *resto;
+            size_t bytes = luz_painel_quebrar(texto, letras_na_linha(y, grande), &resto);
+            y += desenhar_linha(texto, bytes, grande, linhas[i].cor, y);
+            texto = resto;
+        } while (*texto != '\0' && y < ALTURA);
     }
-    /* Limpa o resto. */
-    memset(faixa, 0, LARGURA * FAIXA_MAX * sizeof(uint16_t));
-    for (int linha = y - 2 > 0 ? y - 2 : 0; linha < ALTURA; linha += FAIXA_MAX) {
-        enviar_faixa(linha, FAIXA_MAX);
+    /* O resto: fundo e a parte de baixo do símbolo. */
+    while (y < ALTURA) {
+        memset(faixa, 0, LARGURA * FAIXA_MAX * sizeof(uint16_t));
+        pintar_logo(y, FAIXA_MAX);
+        enviar_faixa(y, FAIXA_MAX);
+        y += FAIXA_MAX;
     }
     xSemaphoreGive(trava);
 }

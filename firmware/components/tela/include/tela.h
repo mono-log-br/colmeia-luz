@@ -18,8 +18,8 @@
 #define TELA_CIANO 0x07FF
 
 typedef struct {
-    const char *texto;  /* UTF-8; o que passar da largura é cortado */
-    uint8_t escala;     /* 1 (8x16) ou 2 (16x32) */
+    const char *texto;  /* UTF-8; o que passar da largura quebra nas palavras e continua embaixo */
+    uint8_t escala;     /* 1 (normal, 12x24) ou 2 (título, 16x32) */
     uint16_t cor;
 } tela_linha_t;
 

@@ -25,9 +25,10 @@ firmware/                     ESP-IDF v5.5, alvo esp32c6
                               (ritmos, tetos, sinais), conexão e cão de guarda, regra de atualização, versão,
                               pareamento e formulário
     fita/                     as duas saídas de fita pelo RMT (codificador próprio, sem component manager)
-    tela/                     ST7789 pelo esp_lcd, fonte 8x16 embutida, LED RGB da placa
+    tela/                     ST7789 pelo esp_lcd, fontes 12x24 e 16x32 embutidas (Terminus, OFL), o símbolo da
+                              mono.log, LED RGB da placa
     armazenamento/            Wi-Fi, endereço, token e senha da rede de configuração na NVS
-    wifi/                     conexão com o galpão e o modo de configuração (rede COLMEIA-XXXX + página)
+    wifi/                     conexão com o galpão e o modo de configuração (rede mono-colmeia-xxxx + página)
     pareamento/               POST /api/AparelhoLuz/pareamento
     fluxo/                    o cliente SSE (esp_http_client + TLS com o bundle de certificados)
     quadro/                   o estado da luz e o laço de desenho a ~50 Hz
@@ -96,9 +97,11 @@ idf.py -p /dev/ttyACM0 flash monitor
 
 ### Primeira configuração
 
-1. Ligue a placa. Sem token, ela abre a rede **COLMEIA-XXXX** (fim do MAC) com uma senha WPA2 sorteada na primeira
-   vez; o nome e a senha aparecem na tela da placa e no log serial. O sinal da fita é azul pulsando.
-2. No celular, entre nessa rede e abra **http://192.168.4.1**.
+1. Ligue a placa. Sem token, ela abre a rede **mono-colmeia-xxxx** (fim do MAC) com uma senha WPA2 de 8 letras
+   minúsculas sorteada na primeira vez; o nome e a senha aparecem na tela da placa e no log serial. O sinal da fita
+   é azul pulsando.
+2. No celular, entre nessa rede: a página de configuração abre sozinha (portal cativo: o aparelho responde todo
+   DNS com o próprio endereço e redireciona qualquer página para a dele). Se não abrir, abra **http://192.168.4.1**.
 3. Escolha o Wi-Fi do galpão (ou digite o nome), a senha e o código de pareamento gerado no web (tela Luzes da
    colmeia, vale 15 minutos). Em "Avançado" fica o endereço da API (padrão `https://app.mono.log.br`).
 4. O aparelho conecta, pareia e reinicia; um erro (o `detail` da API, Wi-Fi errado) aparece na página.
@@ -110,11 +113,15 @@ configuração sozinho.
 
 ### Sinais
 
-Nos 3 primeiros LEDs da saída 0 (a folga da ponta da fita de cima, do lado do controlador) e no LED RGB da placa:
+Nos 3 primeiros LEDs da saída 0 (a folga da ponta da fita de cima, do lado do controlador):
 azul pulsando = configuração; âmbar 1 s / 1 s = conectando ou sem notícia há 70 s; ciano = atualizando; apagado =
-conectado. A tela mostra o mesmo por escrito e, fora do modo de configuração, a rede, o sinal do Wi-Fi
-(ótimo a partir de -55 dBm, bom até -67, regular até -75, fraco abaixo), o IP e há quanto tempo chegou o último evento
-da API (o batimento chega a cada poucos segundos), redesenhando a cada 2 s.
+conectado. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto: no modo de configuração, a rede e a
+senha do aparelho e o endereço da página; nos outros estados, um título e até 5 linhas (o módulo, há quanto tempo
+chegou o último evento da API, a rede, o sinal do Wi-Fi e o IP), redesenhadas a cada 2 s. O sinal é ótimo a partir de
+-55 dBm, bom até -67, regular até -75 e fraco abaixo. Texto comprido quebra nas palavras. As fontes são a Terminus em
+negrito, 12x24 e 16x32 (`scripts/gerar-fonte.py` gera o `fonte.c` dos BDF dela; licença em
+`firmware/components/tela/OFL-terminus.txt`). O LED RGB da placa fica apagado (o firmware o apaga no boot, porque
+ele guarda a última cor), e a luz de fundo da tela vai a 30% (`COLMEIA_TELA_BRILHO`).
 
 ### Pinos da placa do protótipo (Waveshare ESP32-C6-LCD-1.47)
 
@@ -136,7 +143,7 @@ deslocamento também precisam ser vistos na placa (Kconfig). A definição do Ti
 (ESP32-C6FH8); a tabela de partições usa 4 MB, o que funciona com as duas.
 
 O C6 tem só 2 canais RMT de transmissão, um por saída; o LED da placa é escrito bit a bit (~30 µs com as interrupções
-desligadas, só quando a cor muda). O RMT do C6 não tem DMA: cada canal fica com o bloco de 48 símbolos e é
+desligadas, só no boot, para apagá-lo). O RMT do C6 não tem DMA: cada canal fica com o bloco de 48 símbolos e é
 reabastecido por interrupção. Se o Wi-Fi causar cintilação na fita, este é o primeiro lugar a olhar.
 
 ### Atualização pela rede
@@ -180,11 +187,13 @@ Pela rede, a imagem só troca se o sha256 bater com o que a API manda no mapa, p
 - **Rodou e passou na sessão que escreveu isto:** os testes do host (`make -C firmware/testes`) e os do simulador
   (`npm test`, inclusive contra o servidor falso por HTTP), o simulador de ponta a ponta contra o servidor falso, e a
   conferência de codificação.
-- **Não foi compilado com o ESP-IDF** (não havia IDF na máquina): o código dos componentes do IDF foi escrito pelas
-  APIs da v5.5 e conferido só quanto à sintaxe C com cabeçalhos simulados. A primeira compilação de verdade é a do
-  CI.
-- **Nada foi testado em placa:** pinos, orientação da tela, temporização do LED da placa, cintilação da fita com o
-  Wi-Fi, a página de configuração no celular, TLS com a API, OTA e a volta à anterior. O alvo de menos de 300 ms entre a leitura e a luz ainda precisa ser medido.
+- **Testado na placa do protótipo (Waveshare ESP32-C6-LCD-1.47), com o ESP-IDF v5.5.1:** o boot, a tela (pinos,
+  orientação, fontes, símbolo, luz de fundo por PWM), o LED da placa apagado (o primeiro bit do quadro saía longo e
+  o acendia; medido e corrigido), a rede e a página de configuração num iPhone (o portal cativo abre a página
+  sozinho), a conexão no Wi-Fi, o pareamento e o fluxo de eventos por HTTP contra o servidor falso.
+- **Ainda não testado em placa:** as fitas (os pinos das saídas, a cintilação com o Wi-Fi), a tela nos estados
+  conectado, sem conexão e atualizando conferida no olho, o portal cativo em Android, TLS com a API de verdade, OTA
+  e a volta à anterior. O alvo de menos de 300 ms entre a leitura e a luz ainda precisa ser medido.
 
 ## Licença
 

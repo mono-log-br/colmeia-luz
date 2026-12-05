@@ -1,6 +1,6 @@
 /*
  * O Wi-Fi: a conexão com a rede do galpão (com reconexão sozinha) e o modo de configuração (a rede própria
- * COLMEIA-XXXX e a página em 192.168.4.1).
+ * mono-colmeia-xxxx e a página em 192.168.4.1).
  */
 #pragma once
 
@@ -21,7 +21,7 @@ bool wifi_situacao(int *rssi_dbm, char *ip, size_t capacidade);
 void wifi_esperar_conexao(void);
 
 typedef struct {
-    char rede[33];      /* COLMEIA-XXXX */
+    char rede[33];      /* mono-colmeia-xxxx */
     char senha[16];
     const char *mensagem; /* o que está acontecendo ("Conectando no Wi-Fi..."), ou NULL */
 } wifi_configuracao_info_t;

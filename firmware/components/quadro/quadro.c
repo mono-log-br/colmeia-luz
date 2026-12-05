@@ -159,7 +159,6 @@ static void tarefa_desenho(void *arg)
     for (;;) {
         int64_t agora = quadro_agora_ms();
         luz_buffer_t buffers[FITA_SAIDAS];
-        uint8_t sinal_cor[3];
 
         xSemaphoreTake(trava, portMAX_DELAY);
         /* O cão de guarda também aqui: apaga na hora, mesmo que a tarefa do fluxo esteja presa numa leitura. */
@@ -182,20 +181,6 @@ static void tarefa_desenho(void *arg)
         uint16_t leds[FITA_SAIDAS] = { buffers[0].leds, buffers[1].leds };
         fita_enviar(rgb, leds);
 
-        /* O LED da placa repete o sinal (com o mesmo teto de brilho). */
-        luz_sinal_cor(sinal, agora, sinal_cor);
-        uint8_t maior = sinal_cor[0] > sinal_cor[1] ? sinal_cor[0] : sinal_cor[1];
-        maior = sinal_cor[2] > maior ? sinal_cor[2] : maior;
-        if (maior > 0 && limites.brilho >= 0 && maior > limites.brilho) {
-            for (int c = 0; c < 3; c++) {
-                sinal_cor[c] = (uint8_t)(sinal_cor[c] * limites.brilho / maior);
-            }
-        }
-        /* O pulso do azul muda a cada quadro: no LED da placa, de 100 em 100 ms basta. */
-        if (sinal != LUZ_SINAL_CONFIGURACAO || (agora / PERIODO_MS) % 5 == 0) {
-            led_placa_cor(sinal_cor[0], sinal_cor[1], sinal_cor[2]);
-        }
-
         if (estado != estado_anterior) {
             ESP_LOGI(TAG, "estado: %s", luz_cx_nome(estado));
             estado_anterior = estado;
@@ -215,6 +200,9 @@ esp_err_t quadro_iniciar(quadro_ao_mudar_t ao_mudar_estado)
         return ESP_ERR_NO_MEM;
     }
     ao_mudar = ao_mudar_estado;
+    /* O LED RGB da placa fica apagado: o estado vai na tela. Apaga já no boot porque o WS2812 guarda a última cor
+     * enquanto tiver energia, inclusive depois de um reset ou de uma gravação. */
+    led_placa_cor(0, 0, 0);
     luz_cx_iniciar(&conexao);
     BaseType_t ok = xTaskCreate(tarefa_desenho, "desenho", 4096, NULL, 10, NULL);
     return ok == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;

@@ -26,6 +26,10 @@ static const uint16_t cor_do_sinal[] = { TELA_VERDE, TELA_VERDE, TELA_AMBAR, TEL
 
 static void desenhar(void)
 {
+    /* Cabem um título (34 px) e 5 linhas normais (26 px). Ao lado do símbolo (o título e as 2 primeiras linhas)
+     * vão 18 letras normais ou 14 de título; abaixo dele, 26. O que passar quebra nas palavras e continua na linha
+     * de baixo (tela_mostrar), empurrando as seguintes. */
+    char conecte[64];
     char versao[24], rede[48], modulo[64], api[48], mensagem[64], sinal[40], ip[32], evento[40], ha[16];
     wifi_configuracao_info_t info;
     int rssi = 0;
@@ -42,9 +46,9 @@ static void desenhar(void)
     if (modulo[0] == '\0') {
         snprintf(modulo, sizeof(modulo), "%s", config->modulo);
     }
-    /* Só o host da API, sem o https://, cortado na largura da linha da tela (41 caracteres depois de "API: "). */
+    /* Só o host da API, sem o https://. */
     const char *host = strstr(config->api, "://");
-    snprintf(api, sizeof(api), "API: %.41s", host != NULL ? host + 3 : config->api);
+    snprintf(api, sizeof(api), "%.47s", host != NULL ? host + 3 : config->api);
 
     /* O Wi-Fi do galpão: sinal e IP, ou que ainda não tem. */
     char ip_texto[16];
@@ -55,64 +59,60 @@ static void desenhar(void)
         cor_sinal = cor_do_sinal[luz_painel_qualidade(rssi)];
         snprintf(ip, sizeof(ip), "IP: %s", ip_texto);
     } else {
-        snprintf(sinal, sizeof(sinal), "Wi-Fi sem conexão");
+        snprintf(sinal, sizeof(sinal), "Sem Wi-Fi");
         snprintf(ip, sizeof(ip), "IP: -");
     }
     /* O link com a API: o último evento do fluxo (o batimento chega a cada poucos segundos). */
     int64_t ultimo = quadro_ultimo_evento_ms();
     if (ultimo == 0) {
-        snprintf(evento, sizeof(evento), "API: nenhum evento ainda");
+        snprintf(evento, sizeof(evento), "API: sem evento");
     } else {
         luz_painel_ha(quadro_agora_ms() - ultimo, ha, sizeof(ha));
-        snprintf(evento, sizeof(evento), "Último evento: %s", ha);
+        snprintf(evento, sizeof(evento), "API: %s", ha);
     }
 
     tela_linha_t l[9];
     int n = 0;
     switch (e) {
     case LUZ_CX_CONFIGURACAO:
-        l[n++] = (tela_linha_t) { "Configurar", 2, TELA_AZUL };
-        l[n++] = (tela_linha_t) { "Rede Wi-Fi e senha:", 1, TELA_CINZA };
-        l[n++] = (tela_linha_t) { info.rede, 2, TELA_BRANCO };
+        snprintf(conecte, sizeof(conecte), "Conecte no Wi-Fi: %s", info.rede);
+        /* A senha vai sozinha, na letra de título: é o que se copia letra por letra para o celular. */
+        l[n++] = (tela_linha_t) { conecte, 1, TELA_BRANCO };
+        l[n++] = (tela_linha_t) { "Senha:", 1, TELA_BRANCO };
         l[n++] = (tela_linha_t) { info.senha, 2, TELA_BRANCO };
-        l[n++] = (tela_linha_t) { "Abra http://192.168.4.1", 1, TELA_BRANCO };
+        l[n++] = (tela_linha_t) { "Abra 192.168.4.1", 1, TELA_BRANCO };
         l[n++] = (tela_linha_t) { mensagem[0] != '\0' ? mensagem : versao, 1,
                                   mensagem[0] != '\0' ? TELA_AMBAR : TELA_CINZA };
         break;
-    case LUZ_CX_CONECTADO: /* 2 linhas grandes + 6 pequenas = 160 de 172 px */
+    case LUZ_CX_CONECTADO:
         l[n++] = (tela_linha_t) { "Conectado", 2, TELA_VERDE };
-        l[n++] = (tela_linha_t) { modulo, 2, TELA_BRANCO };
+        l[n++] = (tela_linha_t) { modulo, 1, TELA_BRANCO };
         l[n++] = (tela_linha_t) { evento, 1, TELA_BRANCO };
         l[n++] = (tela_linha_t) { rede, 1, TELA_CINZA };
         l[n++] = (tela_linha_t) { sinal, 1, cor_sinal };
         l[n++] = (tela_linha_t) { ip, 1, TELA_CINZA };
-        l[n++] = (tela_linha_t) { api, 1, TELA_CINZA };
-        l[n++] = (tela_linha_t) { versao, 1, TELA_CINZA };
         break;
     case LUZ_CX_SEM_NOTICIA:
         l[n++] = (tela_linha_t) { "Sem conexão", 2, TELA_AMBAR };
-        l[n++] = (tela_linha_t) { "Nichos apagados. Tentando...", 1, TELA_BRANCO };
         l[n++] = (tela_linha_t) { evento, 1, TELA_AMBAR };
         l[n++] = (tela_linha_t) { rede, 1, TELA_CINZA };
         l[n++] = (tela_linha_t) { sinal, 1, cor_sinal };
         l[n++] = (tela_linha_t) { ip, 1, TELA_CINZA };
         l[n++] = (tela_linha_t) { api, 1, TELA_CINZA };
-        l[n++] = (tela_linha_t) { versao, 1, TELA_CINZA };
         break;
     case LUZ_CX_ATUALIZANDO:
         l[n++] = (tela_linha_t) { "Atualizando", 2, TELA_CIANO };
+        l[n++] = (tela_linha_t) { "Baixando a nova versão.", 1, TELA_BRANCO };
         l[n++] = (tela_linha_t) { "Não desligue.", 1, TELA_BRANCO };
         l[n++] = (tela_linha_t) { versao, 1, TELA_CINZA };
         break;
     default:
         l[n++] = (tela_linha_t) { "Conectando", 2, TELA_AMBAR };
         l[n++] = (tela_linha_t) { modulo, 1, TELA_BRANCO };
-        l[n++] = (tela_linha_t) { evento, 1, TELA_CINZA };
         l[n++] = (tela_linha_t) { rede, 1, TELA_CINZA };
         l[n++] = (tela_linha_t) { sinal, 1, cor_sinal };
         l[n++] = (tela_linha_t) { ip, 1, TELA_CINZA };
         l[n++] = (tela_linha_t) { api, 1, TELA_CINZA };
-        l[n++] = (tela_linha_t) { versao, 1, TELA_CINZA };
         break;
     }
     tela_mostrar(l, n);

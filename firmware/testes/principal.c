@@ -14,6 +14,7 @@ int main(void)
     testes_atualizacao();
     testes_pareamento();
     testes_painel();
+    testes_dns();
     printf("\n%d conferências, %d falhas\n", teste_conferencias, teste_falhas);
     return teste_falhas == 0 ? 0 : 1;
 }

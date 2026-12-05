@@ -1,10 +1,14 @@
 /*
- * O modo de configuração: a rede própria COLMEIA-XXXX (WPA2, senha sorteada na primeira vez e mostrada na tela)
+ * O modo de configuração: a rede própria mono-colmeia-xxxx (WPA2, senha sorteada na primeira vez e mostrada na tela)
  * e uma página só, em 192.168.4.1: a rede do galpão (da busca ou digitada), a senha, o código de pareamento e,
  * no avançado, o endereço da API. Ao enviar, conecta, pareia e mostra o erro na página, ou grava e reinicia.
  *
  * O trabalho roda numa tarefa à parte e a página se recarrega até terminar: ao conectar na rede do galpão o
  * ponto de acesso troca de canal e o celular pode cair por uns segundos.
+ *
+ * Portal cativo: para o celular abrir a página sozinho ao entrar na rede, o aparelho responde toda consulta de DNS
+ * com o próprio endereço (o DHCP já o anuncia como servidor de DNS) e redireciona para a página qualquer endereço
+ * que não seja dela. O teste de internet do celular cai nesse redirecionamento e ele mostra "fazer login na rede".
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +21,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "luz_dns.h"
 #include "luz_pareamento.h"
+#include "lwip/sockets.h"
 #include "pareamento.h"
 #include "wifi.h"
 
@@ -315,6 +321,40 @@ static esp_err_t get_resultado(httpd_req_t *req)
     return httpd_resp_sendstr_chunk(req, NULL);
 }
 
+/* Qualquer endereço que não é da página (o teste de internet do celular, um site qualquer) vai para ela. */
+static esp_err_t redirecionar_para_a_pagina(httpd_req_t *req, httpd_err_code_t erro)
+{
+    httpd_resp_set_status(req, "302 Found");
+    httpd_resp_set_hdr(req, "Location", "http://192.168.4.1/");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_send(req, NULL, 0);
+}
+
+/* O DNS do portal cativo: responde tudo com 192.168.4.1 (a resposta é montada por luz_dns_responder). */
+static void tarefa_dns(void *arg)
+{
+    static const uint8_t ip[4] = { 192, 168, 4, 1 };
+    static uint8_t consulta[512], resposta[512 + 16];
+    int soquete = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    struct sockaddr_in aqui = { .sin_family = AF_INET, .sin_port = htons(53), .sin_addr.s_addr = htonl(INADDR_ANY) };
+    if (soquete < 0 || bind(soquete, (struct sockaddr *)&aqui, sizeof(aqui)) != 0) {
+        ESP_LOGW(TAG, "DNS do portal não abriu: a página só abre digitando o endereço");
+        vTaskDelete(NULL);
+    }
+    for (;;) {
+        struct sockaddr_in quem;
+        socklen_t tam = sizeof(quem);
+        int n = recvfrom(soquete, consulta, sizeof(consulta), 0, (struct sockaddr *)&quem, &tam);
+        if (n <= 0) {
+            continue;
+        }
+        size_t r = luz_dns_responder(consulta, (size_t)n, ip, resposta, sizeof(resposta));
+        if (r > 0) {
+            sendto(soquete, resposta, r, 0, (struct sockaddr *)&quem, tam);
+        }
+    }
+}
+
 void wifi_modo_configuracao(const armazenamento_config_t *atual, wifi_ao_configuracao_t ao_mostrar)
 {
     portal.trava = xSemaphoreCreateMutex();
@@ -354,6 +394,8 @@ void wifi_modo_configuracao(const armazenamento_config_t *atual, wifi_ao_configu
     for (size_t i = 0; i < sizeof(rotas) / sizeof(rotas[0]); i++) {
         httpd_register_uri_handler(servidor, &rotas[i]);
     }
+    httpd_register_err_handler(servidor, HTTPD_404_NOT_FOUND, redirecionar_para_a_pagina);
+    xTaskCreate(tarefa_dns, "dns", 3072, NULL, 4, NULL);
     mostrar(NULL);
 
     for (;;) {

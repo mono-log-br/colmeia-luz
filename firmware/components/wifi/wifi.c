@@ -42,7 +42,7 @@ void wifi_nome_configuracao(char *nome, size_t capacidade)
 {
     uint8_t mac[6];
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
-    snprintf(nome, capacidade, "COLMEIA-%02X%02X", mac[4], mac[5]);
+    snprintf(nome, capacidade, "mono-colmeia-%02x%02x", mac[4], mac[5]);
 }
 
 esp_err_t wifi_preparar(bool com_ponto_de_acesso)

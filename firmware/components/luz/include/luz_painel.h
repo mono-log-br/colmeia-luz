@@ -3,6 +3,7 @@
  */
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -19,11 +20,16 @@ typedef enum {
 
 luz_sinal_wifi_t luz_painel_qualidade(int rssi_dbm);
 
-/* "Sinal: bom (-62 dBm)". */
+/* "-62 dBm (bom)": cabe nas 18 letras da tela ao lado do símbolo. */
 void luz_painel_sinal(int rssi_dbm, char *saida, size_t capacidade);
 
 /* "agora" (menos de 2 s), "há 5 s", "há 3 min", "há 2 h"; tempo negativo vira "agora". */
 void luz_painel_ha(int64_t decorrido_ms, char *saida, size_t capacidade);
+
+/* Quebra de linha da tela: quantos bytes do texto (UTF-8) cabem numa linha de no máximo max_letras letras. Quebra
+ * no último espaço que cabe (ou no meio da palavra, se ela sozinha não cabe); *resto aponta para o que fica para a
+ * próxima linha, já sem os espaços do começo, ou para o '\0' do fim. */
+size_t luz_painel_quebrar(const char *texto, int max_letras, const char **resto);
 
 #ifdef __cplusplus
 }
