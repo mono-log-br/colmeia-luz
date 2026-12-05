@@ -16,9 +16,9 @@ PROTOCOLO.md                  o contrato com a API do saas (não muda sem mudar 
 firmware/                     ESP-IDF v5.5, alvo esp32c6
   version.txt                 a versão (o único lugar dela; 0.1.0 = código 100)
   versao-minima.txt           a versão mínima que vai no colmeia-luz.json do release
-  partitions.csv              4 MB: nvs, otadata, phy, ota_0, ota_1, nvs_keys
+  partitions.csv              4 MB: nvs, otadata, phy, ota_0, ota_1, nvs_keys (sem uso)
   sdkconfig.defaults          desenvolvimento (não queima eFuse nenhum)
-  sdkconfig.defaults.producao produção: secure boot v2, flash encryption, NVS cifrada (IRREVERSÍVEL)
+  sdkconfig.defaults.producao produção: .bin só por HTTPS e log menor (sem assinatura, nada queima eFuse)
   main/                       app_main, a tela por estado (painel.c), o menu "Colmeia luz" (Kconfig)
   components/
     luz/                      a lógica pura, sem IDF (compila no host): leitor SSE, mapa e quadro, desenho
@@ -141,15 +141,15 @@ reabastecido por interrupção. Se o Wi-Fi causar cintilação na fita, este é 
 
 `partitions.csv` tem duas partições de aplicativo. Quando o mapa traz `versao`: abaixo da mínima, o aparelho não
 acende nicho nenhum e se atualiza já; abaixo da atual, se atualiza quando chega um quadro sem nada aceso. Baixa o
-`.bin` de `{endereço}{url}` sem token, confere o sha256 do mapa antes de trocar a partição (e, em produção, a
-assinatura, pelo próprio IDF), e reinicia. A imagem nova só vira válida quando recebe um `mapa`; sem isso em 5 min
+`.bin` de `{endereço}{url}` sem token, confere o sha256 do mapa antes de trocar a partição (a imagem não é
+assinada; ver Produção), e reinicia. A imagem nova só vira válida quando recebe um `mapa`; sem isso em 5 min
 (`CONFIG_COLMEIA_ROLLBACK_MS`) ela se marca inválida e o bootloader volta à anterior
 (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`). Uma atualização que falha só é tentada de novo depois de 30 min.
 
 ### Release e publicação
 
 Para lançar a versão `X.Y.Z`: mude `firmware/version.txt` (e `firmware/versao-minima.txt`, se for o caso), faça o
-commit e crie a tag `vX.Y.Z`. O `release.yml` compila a imagem de **produção** assinada e anexa ao release
+commit e crie a tag `vX.Y.Z`. O `release.yml` compila a imagem de **produção** (sem assinatura) e anexa ao release
 `colmeia-luz.bin`, `colmeia-luz.json` (`{versao, versaoCodigo, versaoMinima, sha256}`) e os arquivos da primeira
 gravação (bootloader, tabela de partições).
 
@@ -158,26 +158,20 @@ do release, conferir o sha256 (`sha256sum colmeia-luz.bin`), copiá-los para ond
 público (como o instalador do agente de impressão) e só então atualizar na API a versão publicada, a mínima e o
 sha256 que vão no `mapa`. Nessa ordem: a API não pode anunciar um `.bin` que ainda não está lá.
 
-### Produção (secure boot, flash encryption, NVS cifrada)
+### Produção (sem assinatura)
 
-> **Atenção: irreversível.** A primeira vez que uma placa liga com uma imagem feita com o
-> `sdkconfig.defaults.producao`, o bootloader **queima eFuses**: liga o secure boot v2 com a chave pública da
-> assinatura, cifra a flash (modo release) e gera a chave HMAC da NVS. Depois disso a placa só aceita imagens
-> assinadas com a mesma chave, não aceita mais gravação comum pela serial e não volta a ser placa de
-> desenvolvimento. Use uma placa separada para isso; nunca a de desenvolvimento.
+A imagem de produção é a de desenvolvimento com o `sdkconfig.defaults.producao` por cima: o `.bin` da atualização só
+vem por HTTPS e o log fica em WARN. **Não há secure boot, flash encryption nem NVS cifrada**, e nada queima eFuse: a
+placa de produção continua gravando pela USB, como a da bancada. Decisão do dono: o aparelho só acende luz, e a
+assinatura (queima irreversível dos eFuses e o risco de perder a chave e não atualizar mais as placas) não compensa.
+
+O que isso deixa aberto, aceito: quem tem a placa na mão pode gravar outro firmware nela e ler da flash a senha do
+Wi-Fi e o token do aparelho (com o token, só lê o mapa e os quadros daquele módulo; o web desconecta o aparelho).
+Pela rede, a imagem só troca se o sha256 bater com o que a API manda no mapa, por HTTPS.
 
 - Compilar: `idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.producao" build` (apague o
   `sdkconfig` antes, se já houver um de desenvolvimento).
-- A tabela de partições vai para 0xC000 (o bootloader com secure boot e flash encryption passa de 0x8000).
-- A chave de assinatura (RSA 3072, secure boot v2) **não fica no repositório**. Gerar uma vez:
-  `espsecure.py generate_signing_key --version 2 --scheme rsa3072 chave-assinatura.pem`, guardar o conteúdo no
-  segredo `FIRMWARE_CHAVE_ASSINATURA` do repositório no GitHub e numa cópia fora do GitHub (cofre do dono). **Perder a
-  chave é não conseguir mais atualizar as placas de produção.** O CI a escreve em `firmware/chave-assinatura.pem`
-  só durante a compilação (o `.gitignore` barra o arquivo).
-- Com secure boot, o `idf.py flash` não grava o bootloader: na primeira gravação use `idf.py bootloader-flash` e
-  depois `idf.py flash` (ou os arquivos do release com o `esptool.py` e o `flasher_args.json`).
-- A NVS cifrada usa o esquema do HMAC (`CONFIG_NVS_SEC_KEY_PROTECT_USING_HMAC`, bloco de eFuse 0); a partição
-  `nvs_keys` fica na tabela para o esquema por flash encryption, se um dia for preciso trocar.
+- A partição `nvs_keys` continua na tabela, sem uso, para a tabela não mudar se um dia a NVS cifrada voltar.
 
 ## O que foi testado e o que não foi
 
@@ -188,8 +182,7 @@ sha256 que vão no `mapa`. Nessa ordem: a API não pode anunciar um `.bin` que a
   APIs da v5.5 e conferido só quanto à sintaxe C com cabeçalhos simulados. A primeira compilação de verdade é a do
   CI.
 - **Nada foi testado em placa:** pinos, orientação da tela, temporização do LED da placa, cintilação da fita com o
-  Wi-Fi, a página de configuração no celular, TLS com a API, OTA e a volta à anterior, secure boot e flash
-  encryption. O alvo de menos de 300 ms entre a leitura e a luz ainda precisa ser medido.
+  Wi-Fi, a página de configuração no celular, TLS com a API, OTA e a volta à anterior. O alvo de menos de 300 ms entre a leitura e a luz ainda precisa ser medido.
 
 ## Licença
 

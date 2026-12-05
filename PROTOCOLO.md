@@ -21,7 +21,7 @@ Content-Type: application/json
 ```
 
 - `200`: `{ "token": "...", "dsCliente": "...", "dsGalpao": "...", "dsModulo": "C1 / módulo 1" }`. O aparelho grava o
-  token cifrado (NVS cifrada) e passa a abrir o fluxo.
+  token na NVS e passa a abrir o fluxo.
 - `400` (ProblemDetails, `detail` com o motivo): código errado ou vencido. A página mostra o `detail`.
 - `429`: tentativas demais do mesmo IP. A página pede para esperar.
 
@@ -132,8 +132,8 @@ A tela da placa (quando houver) mostra o mesmo por escrito, com o nome da rede d
 ## Atualização
 
 O `.bin` vem de `GET {url}` sem token (o link é público, como o do agente de impressão), por HTTPS, gravado na outra
-partição (`esp_https_ota`). Confere o `sha256` e a assinatura da imagem antes de trocar a partição. A versão nova só é
-marcada boa depois de receber um `mapa`; se não conseguir em 5 minutos, volta à anterior.
+partição (`esp_https_ota`). Confere o `sha256` da imagem antes de trocar a partição (a imagem não é assinada). A
+versão nova só é marcada boa depois de receber um `mapa`; se não conseguir em 5 minutos, volta à anterior.
 
 ## Os estados do nicho na luz
 

@@ -122,7 +122,7 @@ esp_err_t atualizacao_executar(const char *api, const luz_versao_publicada_t *ve
         return ESP_ERR_INVALID_CRC;
     }
 
-    /* O finish confere a imagem (e a assinatura, com secure boot / signed apps) e troca a partição de boot. */
+    /* O finish confere a imagem (cabeçalho e checksum; não é assinada) e troca a partição de boot. */
     err = esp_https_ota_finish(ota);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "imagem recusada: %s", esp_err_to_name(err));
