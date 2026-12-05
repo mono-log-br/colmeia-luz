@@ -76,6 +76,11 @@ menu "Colmeia luz"
             int "Tela: luz de fundo"
             depends on COLMEIA_TELA
             default 22
+        config COLMEIA_TELA_BRILHO
+            int "Tela: brilho da luz de fundo (%)"
+            depends on COLMEIA_TELA
+            range 5 100
+            default 30
         config COLMEIA_TELA_LARGURA
             int "Tela: largura (deitada)"
             depends on COLMEIA_TELA

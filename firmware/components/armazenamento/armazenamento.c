@@ -91,9 +91,10 @@ esp_err_t armazenamento_apagar_token(void)
 
 esp_err_t armazenamento_senha_configuracao(char *senha, size_t capacidade)
 {
-    /* Sem letras que se confundem na tela (l, 1, o, 0, i). */
-    static const char letras[] = "abcdefghjkmnpqrstuvwxyz23456789";
-    const size_t tamanho = 12;
+    /* Só letras minúsculas, fáceis de digitar no celular, sem as que se confundem na tela (l, o, i). 8 é o mínimo
+     * do WPA2. */
+    static const char letras[] = "abcdefghjkmnpqrstuvwxyz";
+    const size_t tamanho = 8;
     if (capacidade < tamanho + 1) {
         return ESP_ERR_INVALID_SIZE;
     }
@@ -103,7 +104,7 @@ esp_err_t armazenamento_senha_configuracao(char *senha, size_t capacidade)
         return err;
     }
     size_t tam = capacidade;
-    if (nvs_get_str(nvs, "ap_senha", senha, &tam) == ESP_OK && strlen(senha) >= 8) {
+    if (nvs_get_str(nvs, "ap_senha", senha, &tam) == ESP_OK && strlen(senha) == tamanho) { /* a de 12 é trocada */
         nvs_close(nvs);
         return ESP_OK;
     }

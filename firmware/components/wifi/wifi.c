@@ -15,6 +15,7 @@ static const char *TAG = "wifi";
 #define CONECTADO BIT0
 
 static EventGroupHandle_t eventos;
+static esp_netif_t *estacao;
 static volatile bool reconectar;
 
 static void ao_evento(void *arg, esp_event_base_t base, int32_t id, void *dados)
@@ -41,7 +42,7 @@ void wifi_nome_configuracao(char *nome, size_t capacidade)
 {
     uint8_t mac[6];
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
-    snprintf(nome, capacidade, "COLMEIA-%02X%02X", mac[4], mac[5]);
+    snprintf(nome, capacidade, "mono-colmeia-%02x%02x", mac[4], mac[5]);
 }
 
 esp_err_t wifi_preparar(bool com_ponto_de_acesso)
@@ -50,6 +51,7 @@ esp_err_t wifi_preparar(bool com_ponto_de_acesso)
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     esp_netif_t *sta = esp_netif_create_default_wifi_sta();
+    estacao = sta;
     if (com_ponto_de_acesso) {
         esp_netif_create_default_wifi_ap();
     }
@@ -94,6 +96,21 @@ esp_err_t wifi_conectar(const char *ssid, const char *senha)
     esp_wifi_set_ps(WIFI_PS_NONE);
     ESP_LOGI(TAG, "conectando em \"%s\"", ssid);
     return ESP_OK;
+}
+
+bool wifi_situacao(int *rssi_dbm, char *ip, size_t capacidade)
+{
+    if (eventos == NULL || (xEventGroupGetBits(eventos) & CONECTADO) == 0) {
+        return false;
+    }
+    wifi_ap_record_t ap;
+    esp_netif_ip_info_t info;
+    if (esp_wifi_sta_get_ap_info(&ap) != ESP_OK || esp_netif_get_ip_info(estacao, &info) != ESP_OK) {
+        return false;
+    }
+    *rssi_dbm = ap.rssi;
+    snprintf(ip, capacidade, IPSTR, IP2STR(&info.ip));
+    return true;
 }
 
 void wifi_esperar_conexao(void)
