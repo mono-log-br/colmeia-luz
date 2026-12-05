@@ -1,0 +1,128 @@
+menu "Colmeia luz"
+
+    config COLMEIA_API_PADRAO
+        string "Endereço padrão da API"
+        default "https://app.mono.log.br"
+        help
+            Sugerido na página de configuração (o campo avançado aceita outro: o stage, uma máquina de
+            desenvolvimento, o simulador/servidor-falso.mjs).
+
+    config COLMEIA_PLACA
+        string "Nome da placa (dsPlaca do pareamento)"
+        default "ESP32-C6-LCD-1.47"
+
+    menu "Fitas de LED"
+        config COLMEIA_GPIO_SAIDA0
+            int "GPIO da saída 0 (frente)"
+            default 2
+        config COLMEIA_GPIO_SAIDA1
+            int "GPIO da saída 1 (trás); -1 para não usar"
+            default 3
+        config COLMEIA_LEDS_MAX_SAIDA
+            int "LEDs no máximo por saída"
+            range 3 1024
+            default 300
+            help
+                Tamanho dos buffers. Antes do primeiro mapa, o aparelho apaga esse número de LEDs. Com 300 LEDs,
+                uma saída leva 9 ms por quadro.
+        config COLMEIA_FITA_RGBW
+            bool "Fita RGBW (SK6812 RGBW: 4 bytes por LED, o branco fica apagado)"
+            default n
+        config COLMEIA_BRILHO_MAX
+            int "Teto de brilho por canal (0 a 255)"
+            range 0 255
+            default 160
+        config COLMEIA_CORRENTE_MAX_MA
+            int "Teto de corrente total das fitas (mA)"
+            default 8000
+            help
+                Abaixo da fonte (5 V 10 A = 10000 mA) com folga. O aparelho usa o menor entre este e o do mapa.
+        config COLMEIA_MA_POR_CANAL
+            int "Corrente de um canal no máximo (mA), quando o mapa não disser"
+            default 20
+    endmenu
+
+    menu "Placa"
+        config COLMEIA_GPIO_BOTAO
+            int "GPIO do botão BOOT"
+            default 9
+        config COLMEIA_GPIO_LED_PLACA
+            int "GPIO do LED RGB da placa (WS2812); -1 para não usar"
+            default 8
+        config COLMEIA_TELA
+            bool "Tem tela ST7789"
+            default y
+        config COLMEIA_TELA_MOSI
+            int "Tela: MOSI"
+            depends on COLMEIA_TELA
+            default 6
+        config COLMEIA_TELA_SCLK
+            int "Tela: SCLK"
+            depends on COLMEIA_TELA
+            default 7
+        config COLMEIA_TELA_CS
+            int "Tela: CS"
+            depends on COLMEIA_TELA
+            default 14
+        config COLMEIA_TELA_DC
+            int "Tela: DC"
+            depends on COLMEIA_TELA
+            default 15
+        config COLMEIA_TELA_RST
+            int "Tela: RST"
+            depends on COLMEIA_TELA
+            default 21
+        config COLMEIA_TELA_BL
+            int "Tela: luz de fundo"
+            depends on COLMEIA_TELA
+            default 22
+        config COLMEIA_TELA_LARGURA
+            int "Tela: largura (deitada)"
+            depends on COLMEIA_TELA
+            default 320
+        config COLMEIA_TELA_ALTURA
+            int "Tela: altura (deitada)"
+            depends on COLMEIA_TELA
+            default 172
+        config COLMEIA_TELA_GAP_X
+            int "Tela: deslocamento X da área visível"
+            depends on COLMEIA_TELA
+            default 0
+        config COLMEIA_TELA_GAP_Y
+            int "Tela: deslocamento Y da área visível"
+            depends on COLMEIA_TELA
+            default 34
+        config COLMEIA_TELA_TROCA_XY
+            bool "Tela: trocar X e Y (deitada)"
+            depends on COLMEIA_TELA
+            default y
+        config COLMEIA_TELA_ESPELHO_X
+            bool "Tela: espelhar X"
+            depends on COLMEIA_TELA
+            default y
+        config COLMEIA_TELA_ESPELHO_Y
+            bool "Tela: espelhar Y"
+            depends on COLMEIA_TELA
+            default n
+        config COLMEIA_TELA_INVERTER
+            bool "Tela: inverter as cores (o painel IPS costuma pedir)"
+            depends on COLMEIA_TELA
+            default y
+        config COLMEIA_TELA_PCLK_HZ
+            int "Tela: relógio do SPI (Hz)"
+            depends on COLMEIA_TELA
+            default 40000000
+    endmenu
+
+    menu "Conexão"
+        config COLMEIA_SSE_BUFFER
+            int "Tamanho máximo de um evento do fluxo (bytes)"
+            default 16384
+            help
+                O mapa é o maior evento: uns 110 bytes por nicho com os dois lados. 16 KB cabem ~140 nichos.
+        config COLMEIA_ROLLBACK_MS
+            int "Prazo para a imagem nova receber um mapa antes de voltar à anterior (ms)"
+            default 300000
+    endmenu
+
+endmenu

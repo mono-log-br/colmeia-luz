@@ -1,0 +1,10 @@
+# Tabela de partições para 4 MB de flash: duas partições de aplicativo (atualização pela rede com volta à anterior).
+# Os deslocamentos ficam em branco para a ferramenta calcular: assim a mesma tabela serve com a tabela de partições
+# em 0x8000 (desenvolvimento) e em 0xC000 (produção, bootloader maior com secure boot e flash encryption).
+# Nome,      Tipo, Subtipo,  Deslocamento, Tamanho,  Flags
+nvs,         data, nvs,      ,             0x6000,
+otadata,     data, ota,      ,             0x2000,
+phy_init,    data, phy,      ,             0x1000,
+ota_0,       app,  ota_0,    0x20000,      0x1E0000,
+ota_1,       app,  ota_1,    ,             0x1E0000,
+nvs_keys,    data, nvs_keys, ,             0x1000,   encrypted
