@@ -1,0 +1,24 @@
+# Desenvolvimento: NADA aqui queima eFuse. A segurança de produção fica no sdkconfig.defaults.producao.
+CONFIG_IDF_TARGET="esp32c6"
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_OFFSET=0x8000
+
+# Atualização pela rede: a imagem nova só fica se receber um mapa (ver components/atualizacao).
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+# Em desenvolvimento aceita o .bin por http (o servidor falso, uma máquina da rede local).
+CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=y
+
+# TLS com a lista de autoridades embutida.
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
+
+# Página de configuração.
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=512
+
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=12288
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y

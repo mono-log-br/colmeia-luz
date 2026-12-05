@@ -1,0 +1,33 @@
+# PRODUÇÃO. Use SOMENTE junto com o sdkconfig.defaults:
+#   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.producao" build
+#
+# ATENÇÃO: o primeiro boot de uma imagem feita com este arquivo QUEIMA eFUSES (secure boot v2, flash encryption
+# em modo release e a chave HMAC da NVS). É IRREVERSÍVEL: a placa passa a aceitar só imagens assinadas com a
+# mesma chave, não aceita mais gravação comum pela serial e não volta a ser placa de desenvolvimento.
+# Leia a seção "Produção" do README antes.
+
+# A tabela de partições vai para 0xC000: o bootloader com secure boot e flash encryption passa de 0x8000.
+CONFIG_PARTITION_TABLE_OFFSET=0xC000
+
+# Imagem assinada (secure boot v2, RSA-PSS 3072). A chave privada NÃO fica no repositório: o CI a escreve em
+# firmware/chave-assinatura.pem a partir do segredo FIRMWARE_CHAVE_ASSINATURA (e o .gitignore barra o arquivo).
+CONFIG_SECURE_BOOT=y
+CONFIG_SECURE_BOOT_V2_ENABLED=y
+CONFIG_SECURE_SIGNED_APPS_RSA_SCHEME=y
+CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y
+CONFIG_SECURE_BOOT_SIGNING_KEY="chave-assinatura.pem"
+
+# Flash encryption, modo release.
+CONFIG_SECURE_FLASH_ENC_ENABLED=y
+CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y
+
+# NVS cifrada com a chave protegida pelo periférico HMAC (a chave HMAC é gerada e queimada no bloco de eFuse
+# abaixo no primeiro boot, se o bloco estiver vazio).
+CONFIG_NVS_ENCRYPTION=y
+CONFIG_NVS_SEC_KEY_PROTECT_USING_HMAC=y
+CONFIG_NVS_SEC_HMAC_EFUSE_KEY_ID=0
+
+# Em produção o .bin só vem por HTTPS.
+# CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP is not set
+
+CONFIG_LOG_DEFAULT_LEVEL_WARN=y

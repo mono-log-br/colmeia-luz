@@ -1,0 +1,32 @@
+/*
+ * A tela da placa (ST7789 pelo esp_lcd) e o LED RGB da placa. A tela mostra linhas de texto; quem decide o que
+ * escrever é o main (painel.c).
+ */
+#pragma once
+
+#include <stdint.h>
+
+#include "esp_err.h"
+
+/* Cores RGB565. */
+#define TELA_BRANCO 0xFFFF
+#define TELA_CINZA 0x8410
+#define TELA_AZUL 0x3B9F
+#define TELA_AMBAR 0xFC60
+#define TELA_VERDE 0x2E6A
+#define TELA_VERMELHO 0xD000
+#define TELA_CIANO 0x07FF
+
+typedef struct {
+    const char *texto;  /* UTF-8; o que passar da largura é cortado */
+    uint8_t escala;     /* 1 (8x16) ou 2 (16x32) */
+    uint16_t cor;
+} tela_linha_t;
+
+esp_err_t tela_iniciar(void);
+
+/* Desenha as linhas de cima para baixo e limpa o resto. Sem tela (Kconfig), não faz nada. */
+void tela_mostrar(const tela_linha_t *linhas, int n);
+
+/* O LED RGB da placa (WS2812 num GPIO só, escrito bit a bit: os dois canais RMT do C6 são das fitas). */
+void led_placa_cor(uint8_t r, uint8_t g, uint8_t b);

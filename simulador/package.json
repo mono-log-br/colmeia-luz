@@ -1,0 +1,12 @@
+{
+  "name": "colmeia-luz-simulador",
+  "private": true,
+  "description": "Simulador do aparelho da luz da colmeia e um servidor falso do protocolo, sem dependências.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"testes/*.test.mjs\"",
+    "aparelho": "node aparelho.mjs",
+    "servidor-falso": "node servidor-falso.mjs"
+  }
+}

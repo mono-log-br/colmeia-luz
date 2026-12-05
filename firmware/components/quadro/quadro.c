@@ -1,0 +1,213 @@
+#include "quadro.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "fita.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "luz_desenho.h"
+#include "sdkconfig.h"
+#include "tela.h"
+
+static const char *TAG = "quadro";
+
+#define PERIODO_MS 20 /* ~50 Hz */
+#define LEDS_MAX CONFIG_COLMEIA_LEDS_MAX_SAIDA
+
+static SemaphoreHandle_t trava;
+static luz_conexao_t conexao;
+
+/* Dois de cada: lê no reserva sem segurar a trava durante o JSON e troca. */
+static luz_mapa_t mapas[2];
+static luz_quadro_t quadros[2];
+static luz_mapa_t *mapa = &mapas[0];
+static luz_quadro_t *quadro = &quadros[0];
+static bool tem_mapa;
+static bool tem_quadro;
+static SemaphoreHandle_t trava_leitura; /* uma leitura de cada vez usa os reservas */
+
+static uint8_t pixels[FITA_SAIDAS][LEDS_MAX * 3];
+static uint16_t leds_enviar[FITA_SAIDAS] = { LEDS_MAX, LEDS_MAX };
+static quadro_ao_mudar_t ao_mudar;
+
+static const luz_limites_t limites_firmware = {
+    .brilho = CONFIG_COLMEIA_BRILHO_MAX,
+    .corrente_ma = CONFIG_COLMEIA_CORRENTE_MAX_MA,
+    .ma_por_canal = CONFIG_COLMEIA_MA_POR_CANAL,
+};
+
+int64_t quadro_agora_ms(void)
+{
+    return esp_timer_get_time() / 1000;
+}
+
+luz_conexao_t *quadro_travar(void)
+{
+    xSemaphoreTake(trava, portMAX_DELAY);
+    return &conexao;
+}
+
+void quadro_destravar(void)
+{
+    xSemaphoreGive(trava);
+}
+
+int quadro_receber_mapa(const char *json, size_t tamanho)
+{
+    xSemaphoreTake(trava_leitura, portMAX_DELAY);
+    luz_mapa_t *novo = (mapa == &mapas[0]) ? &mapas[1] : &mapas[0];
+    int r = luz_mapa_ler(json, tamanho, novo);
+    if (r == LUZ_OK) {
+        for (int s = 0; s < novo->n_saidas; s++) {
+            if (novo->saidas[s].leds > LEDS_MAX) {
+                ESP_LOGW(TAG, "saída %c com %u LEDs: o firmware vai até %d", novo->saidas[s].lado,
+                         novo->saidas[s].leds, LEDS_MAX);
+            }
+        }
+        xSemaphoreTake(trava, portMAX_DELAY);
+        mapa = novo;
+        tem_mapa = true;
+        tem_quadro = false; /* o quadro velho aponta para o mapa velho */
+        quadro->n_acesos = 0;
+        luz_cx_mapa(&conexao);
+        /* Quantos LEDs mandar: os do mapa; uma saída que o mapa não tem fica com o máximo (apagada). */
+        for (int s = 0; s < FITA_SAIDAS; s++) {
+            uint16_t n = s < mapa->n_saidas ? mapa->saidas[s].leds : LEDS_MAX;
+            leds_enviar[s] = n > LEDS_MAX ? LEDS_MAX : n;
+        }
+        xSemaphoreGive(trava);
+        ESP_LOGI(TAG, "mapa: %s, %d nichos, %d saídas, %d trechos ignorados", novo->modulo, novo->n_nichos,
+                 novo->n_saidas, novo->trechos_ignorados);
+    } else {
+        ESP_LOGW(TAG, "mapa inválido (%d)", r);
+    }
+    xSemaphoreGive(trava_leitura);
+    return r;
+}
+
+int quadro_receber_quadro(const char *json, size_t tamanho, int *acesos)
+{
+    *acesos = 0;
+    xSemaphoreTake(trava_leitura, portMAX_DELAY);
+    if (!tem_mapa) {
+        xSemaphoreGive(trava_leitura);
+        return LUZ_ERRO_CAMPO;
+    }
+    luz_quadro_t *novo = (quadro == &quadros[0]) ? &quadros[1] : &quadros[0];
+    /* O mapa só muda com trava_leitura, que esta função segura: dá para ler sem a trava do desenho. */
+    int r = luz_quadro_ler(json, tamanho, mapa, novo);
+    xSemaphoreTake(trava, portMAX_DELAY);
+    if (r == LUZ_OK) {
+        quadro = novo;
+        tem_quadro = true;
+        *acesos = novo->n_acesos;
+    } else {
+        tem_quadro = false; /* quadro ilegível: apaga (luz velha é pior que apagada) */
+    }
+    xSemaphoreGive(trava);
+    if (r == LUZ_OK) {
+        ESP_LOGD(TAG, "quadro %ld: %d acesos, %d ignorados", novo->seq, novo->n_acesos, novo->ignorados);
+    } else {
+        ESP_LOGW(TAG, "quadro inválido (%d)", r);
+    }
+    xSemaphoreGive(trava_leitura);
+    return r;
+}
+
+void quadro_esquecer(void)
+{
+    xSemaphoreTake(trava, portMAX_DELAY);
+    tem_mapa = false;
+    tem_quadro = false;
+    xSemaphoreGive(trava);
+}
+
+bool quadro_versao_publicada(luz_versao_publicada_t *versao)
+{
+    xSemaphoreTake(trava, portMAX_DELAY);
+    bool ok = tem_mapa;
+    if (ok) {
+        *versao = mapa->versao;
+    }
+    xSemaphoreGive(trava);
+    return ok;
+}
+
+void quadro_modulo(char *saida, size_t capacidade)
+{
+    xSemaphoreTake(trava, portMAX_DELAY);
+    snprintf(saida, capacidade, "%s", tem_mapa ? mapa->modulo : "");
+    xSemaphoreGive(trava);
+}
+
+static void tarefa_desenho(void *arg)
+{
+    luz_cx_estado_t estado_anterior = (luz_cx_estado_t)-1;
+    TickType_t proximo = xTaskGetTickCount();
+    for (;;) {
+        int64_t agora = quadro_agora_ms();
+        luz_buffer_t buffers[FITA_SAIDAS];
+        uint8_t sinal_cor[3];
+
+        xSemaphoreTake(trava, portMAX_DELAY);
+        /* O cão de guarda também aqui: apaga na hora, mesmo que a tarefa do fluxo esteja presa numa leitura. */
+        bool pode = luz_cx_pode_acender(&conexao) && !luz_cx_vencido(&conexao, agora) && tem_mapa;
+        luz_sinal_t sinal = luz_cx_sinal(&conexao);
+        if (luz_cx_vencido(&conexao, agora)) {
+            sinal = LUZ_SINAL_CONECTANDO;
+        }
+        luz_limites_t limites = luz_limites_efetivos(tem_mapa ? &mapa->limites : NULL, &limites_firmware);
+        for (int s = 0; s < FITA_SAIDAS; s++) {
+            buffers[s].rgb = pixels[s];
+            buffers[s].leds = leds_enviar[s];
+        }
+        luz_desenhar(pode ? mapa : NULL, (pode && tem_quadro) ? quadro : NULL, sinal, agora, &limites, buffers,
+                     FITA_SAIDAS);
+        luz_cx_estado_t estado = conexao.estado;
+        xSemaphoreGive(trava);
+
+        const uint8_t *rgb[FITA_SAIDAS] = { pixels[0], pixels[1] };
+        uint16_t leds[FITA_SAIDAS] = { buffers[0].leds, buffers[1].leds };
+        fita_enviar(rgb, leds);
+
+        /* O LED da placa repete o sinal (com o mesmo teto de brilho). */
+        luz_sinal_cor(sinal, agora, sinal_cor);
+        uint8_t maior = sinal_cor[0] > sinal_cor[1] ? sinal_cor[0] : sinal_cor[1];
+        maior = sinal_cor[2] > maior ? sinal_cor[2] : maior;
+        if (maior > 0 && limites.brilho >= 0 && maior > limites.brilho) {
+            for (int c = 0; c < 3; c++) {
+                sinal_cor[c] = (uint8_t)(sinal_cor[c] * limites.brilho / maior);
+            }
+        }
+        /* O pulso do azul muda a cada quadro: no LED da placa, de 100 em 100 ms basta. */
+        if (sinal != LUZ_SINAL_CONFIGURACAO || (agora / PERIODO_MS) % 5 == 0) {
+            led_placa_cor(sinal_cor[0], sinal_cor[1], sinal_cor[2]);
+        }
+
+        if (estado != estado_anterior) {
+            ESP_LOGI(TAG, "estado: %s", luz_cx_nome(estado));
+            estado_anterior = estado;
+            if (ao_mudar != NULL) {
+                ao_mudar(estado);
+            }
+        }
+        vTaskDelayUntil(&proximo, pdMS_TO_TICKS(PERIODO_MS));
+    }
+}
+
+esp_err_t quadro_iniciar(quadro_ao_mudar_t ao_mudar_estado)
+{
+    trava = xSemaphoreCreateMutex();
+    trava_leitura = xSemaphoreCreateMutex();
+    if (trava == NULL || trava_leitura == NULL) {
+        return ESP_ERR_NO_MEM;
+    }
+    ao_mudar = ao_mudar_estado;
+    luz_cx_iniciar(&conexao);
+    BaseType_t ok = xTaskCreate(tarefa_desenho, "desenho", 4096, NULL, 10, NULL);
+    return ok == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
+}
