@@ -1,0 +1,19 @@
+# Firmware (ESP-IDF)
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/dependencies.lock
+# A chave de assinatura nunca entra no repositório (é segredo do CI).
+firmware/chave-assinatura.pem
+*.pem
+
+# Testes do host
+firmware/testes/build-host/
+
+# Simulador: o token do pareamento fica só na máquina
+simulador/.token.json
+node_modules/
+
+.vscode/
+.DS_Store
