@@ -101,14 +101,16 @@ menu "Colmeia luz"
             bool "Tela: trocar X e Y (deitada)"
             depends on COLMEIA_TELA
             default y
+        # Conferido na placa: com espelho em X só, o texto saía de cabeça para baixo (USB-C à esquerda). Espelhar os dois
+        # eixos ao contrário gira 180 graus; o deslocamento Y (34) é o mesmo dos dois lados
         config COLMEIA_TELA_ESPELHO_X
             bool "Tela: espelhar X"
             depends on COLMEIA_TELA
-            default y
+            default n
         config COLMEIA_TELA_ESPELHO_Y
             bool "Tela: espelhar Y"
             depends on COLMEIA_TELA
-            default n
+            default y
         config COLMEIA_TELA_INVERTER
             bool "Tela: inverter as cores (o painel IPS costuma pedir)"
             depends on COLMEIA_TELA

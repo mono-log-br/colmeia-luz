@@ -138,9 +138,9 @@ definição da placa no TinyGo (`board_waveshare-esp32c6-lcd-1.47.go`), que cita
 | **Saída 0, frente** | **2** | escolha deste repositório: GPIO do conector, conferir |
 | **Saída 1, trás** | **3** | escolha deste repositório: GPIO do conector, conferir |
 
-A tela é usada deitada (320 x 172, troca X/Y, espelho X, deslocamento Y de 34, cores invertidas): a orientação e o
-deslocamento também precisam ser vistos na placa (Kconfig). A definição do TinyGo diz que a placa tem 8 MB de flash
-(ESP32-C6FH8); a tabela de partições usa 4 MB, o que funciona com as duas.
+A tela é usada deitada (320 x 172, troca X/Y, espelho Y, deslocamento Y de 34, cores invertidas), com o USB-C à
+esquerda; a orientação foi conferida na placa (com espelho X saía de cabeça para baixo). A definição do TinyGo diz
+que a placa tem 8 MB de flash (ESP32-C6FH8); a tabela de partições usa 4 MB, o que funciona com as duas.
 
 O C6 tem só 2 canais RMT de transmissão, um por saída; o LED da placa é escrito bit a bit (~30 µs com as interrupções
 desligadas, só no boot, para apagá-lo). O RMT do C6 não tem DMA: cada canal fica com o bloco de 48 símbolos e é
