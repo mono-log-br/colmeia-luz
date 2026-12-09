@@ -57,6 +57,10 @@ test('o fluxo: headers do aparelho, mapa primeiro, quadro em seguida, e o quadro
     assert.deepEqual(falso.estatisticas.headers[0], { token: 'token-falso-de-teste', versao: '0.1.0', accept: 'text/event-stream' });
     assert.equal(ap.estado, 'conectado');
     assert.ok(ap.podeAcender());
+    // Conectou: a fita de cima pisca verde por 1 s, e depois apaga.
+    assert.equal(ap.sinal(ap.conectouEm), 'conectou');
+    assert.equal(ap.sinal(ap.conectouEm + 999), 'conectou');
+    assert.equal(ap.sinal(ap.conectouEm + 1000), 'apagado');
     assert.equal(ap.mapa.nichos.size, 24);
     assert.equal(ap.quadro.acesos.length, 0);
     falso.mostrarPasso(5); // D6 retido nos dois lados, B3 e B5 completos
@@ -121,6 +125,7 @@ test('a API encerra o fluxo: na carência, o último quadro segue aceso até o m
     await esperarAte(() => falso.estatisticas.conexoes >= 3);
     await esperarAte(() => ap.quadro !== null);
     assert.deepEqual(naQueda[0], [true, 'apagado', true]); // aceso, sem o âmbar
+    assert.equal(ap.conectouEm, null); // a reconexão na carência não pisca
     ap.parar();
     await rodando;
   });

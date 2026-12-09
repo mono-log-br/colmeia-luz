@@ -1,7 +1,8 @@
 /*
  * O desenho: do mapa, do quadro e do relógio (ms) para os pixels de cada saída, com os ritmos, o teto de brilho
  * por canal, o teto de corrente total e os sinais do próprio aparelho na saída 0: nos 3 primeiros LEDs, e o de
- * conectando como 4 bolinhas âmbar em maré pela fita de cima (a do carregando da web do DSLOG).
+ * conectando como 4 bolinhas âmbar em maré pela fita de cima (a do carregando da web do DSLOG); ao conectar, a fita
+ * de cima inteira pisca verde.
  */
 #pragma once
 
@@ -31,6 +32,7 @@ typedef enum {
     LUZ_SINAL_CONECTANDO,       /* maré âmbar na fita de cima; sem ela, âmbar 1 s aceso, 1 s apagado (também
                                    sem notícia) */
     LUZ_SINAL_ATUALIZANDO,      /* ciano fixo */
+    LUZ_SINAL_CONECTOU,         /* a fita de cima inteira pisca verde (rápido), logo depois de conectar */
 } luz_sinal_t;
 
 typedef struct {

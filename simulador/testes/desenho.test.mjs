@@ -104,6 +104,13 @@ test('conectando: a maré na fita de cima; sem fita de cima que caiba, os 3 LEDs
   assert.deepEqual(acesos(grande.saidas[0]), [0, 2, 4, 6]);
   const curta = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTANDO, agoraMs: 500, limites: semTeto, leds: [36, 3], fitaCima: 11 });
   assert.deepEqual(acesos(curta.saidas[0]), [0, 1, 2]);
+  const conectou = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTOU, agoraMs: 0, limites: semTeto, leds: [36, 3], fitaCima: 36 });
+  assert.deepEqual(acesos(conectou.saidas[0]), faixa(0, 35));
+  assert.deepEqual([...conectou.saidas[0].slice(0, 3)], [0, 255, 0]);
+  const conectouApagado = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTOU, agoraMs: 300, limites: semTeto, leds: [36, 3], fitaCima: 36 });
+  assert.deepEqual(acesos(conectouApagado.saidas[0]), []);
+  const conectouCurta = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTOU, agoraMs: 0, limites: semTeto, leds: [36, 3], fitaCima: 11 });
+  assert.deepEqual(acesos(conectouCurta.saidas[0]), [0, 1, 2]);
   const atualizando = desenhar({ mapa: null, quadro: null, sinal: SINAL.ATUALIZANDO, agoraMs: 0, limites: semTeto, leds: [36, 3], fitaCima: 36 });
   assert.deepEqual(acesos(atualizando.saidas[0]), [0, 1, 2]);
 });

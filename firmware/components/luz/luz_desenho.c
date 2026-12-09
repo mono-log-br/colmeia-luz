@@ -76,6 +76,11 @@ void luz_sinal_cor(luz_sinal_t sinal, int64_t agora_ms, uint8_t rgb[3])
         rgb[1] = 0xFF;
         rgb[2] = 0xFF;
         break;
+    case LUZ_SINAL_CONECTOU:
+        if (luz_ritmo_aceso(LUZ_RITMO_RAPIDO, agora_ms)) {
+            rgb[1] = 0xFF;
+        }
+        break;
     default:
         break;
     }
@@ -240,6 +245,12 @@ uint32_t luz_desenhar(const luz_mapa_t *mapa, const luz_quadro_t *quadro, luz_si
     if (!algum_nicho && sinal == LUZ_SINAL_CONECTANDO && fita_cima >= LUZ_MARE_MIN_LEDS) {
         static const uint8_t ambar[3] = { 0xFF, 0x8C, 0x00 };
         luz_mare_desenhar(agora_ms, ambar, saidas[0].rgb, fita_cima);
+    } else if (!algum_nicho && sinal == LUZ_SINAL_CONECTOU && fita_cima >= LUZ_MARE_MIN_LEDS) {
+        uint8_t cor[3];
+        luz_sinal_cor(sinal, agora_ms, cor);
+        for (uint32_t i = 0; i < fita_cima; i++) {
+            memcpy(&saidas[0].rgb[3 * i], cor, 3);
+        }
     } else if (!algum_nicho && sinal != LUZ_SINAL_APAGADO && n_saidas > 0) {
         uint8_t cor[3];
         luz_sinal_cor(sinal, agora_ms, cor);

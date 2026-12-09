@@ -4,7 +4,7 @@
 import { EventEmitter } from 'node:events';
 import { LeitorSse } from './sse.mjs';
 import { lerMapa, lerQuadro } from './mapa.mjs';
-import { ESPERA_404_MS, SEM_NOTICIA_MS, espera, regraAtualizacao, versaoCodigo, CARENCIA_MS } from './conexao.mjs';
+import { ESPERA_404_MS, SEM_NOTICIA_MS, espera, regraAtualizacao, versaoCodigo, CARENCIA_MS, CONECTOU_MS } from './conexao.mjs';
 import { SINAL } from './desenho.mjs';
 
 export const VERSAO = '0.1.0';
@@ -68,6 +68,7 @@ export class Aparelho extends EventEmitter {
     this.carenciaMs = carenciaMs;
     this.carenciaAte = 0; // depois da queda, o último quadro vale até aqui
     this.mapaDaConexao = false;
+    this.conectouEm = null; // quando chegou o mapa depois de um conectando à vista: a fita de cima pisca verde
     this.espera404Ms = espera404Ms;
     this.sorteio = sorteio;
     this.estado = 'conectando';
@@ -104,7 +105,10 @@ export class Aparelho extends EventEmitter {
     if (this.estado === 'configuracao') return SINAL.CONFIGURACAO;
     if (this.emCarencia(agora)) return SINAL.APAGADO;
     if (this.regra === 'ja') return SINAL.ATUALIZANDO;
-    if (this.estado === 'conectado') return SINAL.APAGADO;
+    if (this.estado === 'conectado') {
+      const desde = this.mapaDaConexao && this.conectouEm !== null ? agora - this.conectouEm : -1;
+      return desde >= 0 && desde < CONECTOU_MS ? SINAL.CONECTOU : SINAL.APAGADO;
+    }
     return SINAL.CONECTANDO;
   }
 
@@ -120,6 +124,8 @@ export class Aparelho extends EventEmitter {
     this.emit('evento', tipo, dados);
     try {
       if (tipo === 'mapa') {
+        // Fora da carência (a reconexão de sempre, que não aparece), é a hora em que conectou.
+        this.conectouEm = this.emCarencia(this.ultimoEvento.em) ? null : this.ultimoEvento.em;
         this.mapa = lerMapa(dados);
         this.mapaDaConexao = true;
         this.carenciaAte = 0; // o mapa novo substitui o que a carência segurava

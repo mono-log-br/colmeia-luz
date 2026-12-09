@@ -117,13 +117,14 @@ então apaga como acima. Queda sem mapa, ou pelo cão de guarda, não tem carên
 
 ## Sinais do próprio aparelho
 
-Na saída 0: nos 3 primeiros LEDs (o canto da fita de cima, do lado do controlador) ou, o de conectando, na fita de
-cima inteira. O sinal só aparece quando os nichos estão apagados. Nada disso vem da API: o aparelho decide sozinho.
+Na saída 0: nos 3 primeiros LEDs (o canto da fita de cima, do lado do controlador) ou, os de conectando e de
+conectou, na fita de cima inteira. O sinal só aparece quando os nichos estão apagados. Nada disso vem da API: o aparelho decide sozinho.
 
 | Situação | Sinal |
 | --- | --- |
 | Modo de configuração (sem token) | Azul, pulsando devagar |
 | Conectando ou sem notícia há 70 s | Âmbar: 4 bolinhas em maré pela fita de cima, de uma ponta à outra e de volta em 3,24 s (o carregando da web do DSLOG). A fita de cima vem do último mapa, guardado no aparelho; sem nenhum (ou com menos de 12 LEDs), 1 s aceso, 1 s apagado nos 3 primeiros LEDs |
+| Acabou de conectar (o mapa chegou depois de um conectando à vista) | A fita de cima inteira pisca verde, rápido, por 1 s; sem fita de cima, os 3 primeiros LEDs. A reconexão de sempre, dentro da carência, não pisca |
 | Atualizando o firmware | Ciano fixo |
 | Conectado | Apagado |
 

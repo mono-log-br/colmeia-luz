@@ -71,9 +71,12 @@ TESTE(conecta_e_so_acende_depois_do_mapa)
     CONFERIR_INT(LUZ_CX_CONECTADO, cx.estado);
     CONFERIR(!luz_cx_pode_acender(&cx, 0));
     luz_cx_evento(&cx, 1200);
-    luz_cx_mapa(&cx);
+    luz_cx_mapa(&cx, 1200);
     CONFERIR(luz_cx_pode_acender(&cx, 0));
-    CONFERIR_INT(LUZ_SINAL_APAGADO, luz_cx_sinal(&cx, 0));
+    /* Conectou: a fita de cima pisca verde por 1 s, e depois apaga. */
+    CONFERIR_INT(LUZ_SINAL_CONECTOU, luz_cx_sinal(&cx, 1200));
+    CONFERIR_INT(LUZ_SINAL_CONECTOU, luz_cx_sinal(&cx, 2199));
+    CONFERIR_INT(LUZ_SINAL_APAGADO, luz_cx_sinal(&cx, 2200));
 }
 
 TESTE(setenta_segundos_sem_evento_apaga)
@@ -83,7 +86,7 @@ TESTE(setenta_segundos_sem_evento_apaga)
     luz_cx_iniciar(&cx);
     luz_cx_resposta(&cx, 200, 0, 0, &espera);
     luz_cx_evento(&cx, 10);
-    luz_cx_mapa(&cx);
+    luz_cx_mapa(&cx, 10);
     CONFERIR(!luz_cx_vencido(&cx, 10 + 69999));
     luz_cx_evento(&cx, 25000); /* batimento: conta como notícia */
     CONFERIR(!luz_cx_vencido(&cx, 70010));
@@ -143,7 +146,7 @@ TESTE(carencia_segura_o_quadro_na_reconexao)
     luz_cx_iniciar(&cx);
     luz_cx_resposta(&cx, 200, 0, 0, &espera);
     luz_cx_evento(&cx, 100);
-    luz_cx_mapa(&cx);
+    luz_cx_mapa(&cx, 100);
     luz_cx_evento(&cx, 20000);
 
     luz_cx_queda(&cx, 30000, 0);
@@ -157,9 +160,10 @@ TESTE(carencia_segura_o_quadro_na_reconexao)
     luz_cx_resposta(&cx, 200, 31000, 0, &espera);
     CONFERIR(luz_cx_pode_acender(&cx, 31000));
     luz_cx_evento(&cx, 31010);
-    luz_cx_mapa(&cx);
+    luz_cx_mapa(&cx, 31010);
     CONFERIR(!luz_cx_em_carencia(&cx, 31010));
     CONFERIR(luz_cx_pode_acender(&cx, 31010));
+    CONFERIR_INT(LUZ_SINAL_APAGADO, luz_cx_sinal(&cx, 31010)); /* reconexão na carência: não pisca */
 }
 
 /* A carência nunca passa dos 70 s desde o último evento, e não abre sem mapa nem depois do 401. */
@@ -170,7 +174,7 @@ TESTE(carencia_tem_limites)
     luz_cx_iniciar(&cx);
     luz_cx_resposta(&cx, 200, 0, 0, &espera);
     luz_cx_evento(&cx, 0);
-    luz_cx_mapa(&cx);
+    luz_cx_mapa(&cx, 0);
     luz_cx_queda(&cx, 65000, 0);
     CONFERIR(luz_cx_pode_acender(&cx, 69999));
     CONFERIR(!luz_cx_pode_acender(&cx, 70000));
@@ -189,7 +193,7 @@ TESTE(carencia_tem_limites)
     luz_cx_iniciar(&cx);
     luz_cx_resposta(&cx, 200, 0, 0, &espera);
     luz_cx_evento(&cx, 10);
-    luz_cx_mapa(&cx);
+    luz_cx_mapa(&cx, 10);
     luz_cx_queda(&cx, 1000, 0);
     CONFERIR_INT(LUZ_CX_APAGAR_TOKEN, luz_cx_resposta(&cx, 401, 1500, 0, &espera));
     CONFERIR(!luz_cx_pode_acender(&cx, 1500));

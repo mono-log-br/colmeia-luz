@@ -1,8 +1,9 @@
 // O desenho, como o do firmware (luz_desenho.c): do mapa, do quadro e do relógio para os LEDs de cada saída,
 // com os ritmos, o teto de brilho por canal, o teto de corrente total e os sinais na saída 0: nos 3 primeiros
-// LEDs, e o de conectando como 4 bolinhas âmbar em maré pela fita de cima.
+// LEDs, o de conectando como 4 bolinhas âmbar em maré pela fita de cima, e ao conectar a fita de cima inteira
+// piscando verde.
 
-export const SINAL = { APAGADO: 'apagado', CONFIGURACAO: 'configuracao', CONECTANDO: 'conectando', ATUALIZANDO: 'atualizando' };
+export const SINAL = { APAGADO: 'apagado', CONFIGURACAO: 'configuracao', CONECTANDO: 'conectando', ATUALIZANDO: 'atualizando', CONECTOU: 'conectou' };
 export const LEDS_SINAL = 3;
 export const MARE = { bolinhas: 4, passo: 2, cicloMs: 3240, minLeds: 12 };
 
@@ -25,6 +26,8 @@ export function sinalCor(sinal, agoraMs) {
       return ritmoAceso('L', agoraMs) ? [0xff, 0x8c, 0] : [0, 0, 0];
     case SINAL.ATUALIZANDO:
       return [0, 0xff, 0xff];
+    case SINAL.CONECTOU:
+      return ritmoAceso('P', agoraMs) ? [0, 0xff, 0] : [0, 0, 0];
     default:
       return [0, 0, 0];
   }
@@ -125,6 +128,9 @@ export function desenhar({ mapa, quadro, sinal, agoraMs, limites, leds, fitaCima
   const naFita = saidas.length > 0 ? Math.min(cima, saidas[0].length / 3) : 0;
   if (!algumNicho && sinal === SINAL.CONECTANDO && naFita >= MARE.minLeds) {
     mareDesenhar(agoraMs, [0xff, 0x8c, 0], saidas[0], naFita);
+  } else if (!algumNicho && sinal === SINAL.CONECTOU && naFita >= MARE.minLeds) {
+    const cor = sinalCor(sinal, agoraMs);
+    for (let i = 0; i < naFita; i++) saidas[0].set(cor, i * 3);
   } else if (!algumNicho && sinal && sinal !== SINAL.APAGADO && saidas.length > 0) {
     const cor = sinalCor(sinal, agoraMs);
     for (let i = 0; i < LEDS_SINAL && i * 3 < saidas[0].length; i++) saidas[0].set(cor, i * 3);

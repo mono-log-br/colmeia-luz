@@ -9,6 +9,7 @@ void luz_cx_iniciar(luz_conexao_t *cx)
     cx->tentativas = 0;
     cx->retry_ms = 0;
     cx->carencia_ate_ms = 0;
+    cx->conectou_ms = -1;
 }
 
 void luz_cx_configuracao(luz_conexao_t *cx)
@@ -78,8 +79,9 @@ void luz_cx_evento(luz_conexao_t *cx, int64_t agora_ms)
     }
 }
 
-void luz_cx_mapa(luz_conexao_t *cx)
+void luz_cx_mapa(luz_conexao_t *cx, int64_t agora_ms)
 {
+    cx->conectou_ms = luz_cx_em_carencia(cx, agora_ms) ? -1 : agora_ms;
     cx->tem_mapa = true;
     cx->carencia_ate_ms = 0; /* o mapa novo substitui o que a carência segurava */
 }
@@ -137,6 +139,10 @@ luz_sinal_t luz_cx_sinal(const luz_conexao_t *cx, int64_t agora_ms)
     case LUZ_CX_ATUALIZANDO:
         return LUZ_SINAL_ATUALIZANDO;
     case LUZ_CX_CONECTADO:
+        if (cx->tem_mapa && cx->conectou_ms >= 0 && agora_ms >= cx->conectou_ms &&
+            agora_ms - cx->conectou_ms < LUZ_CONECTOU_MS) {
+            return LUZ_SINAL_CONECTOU;
+        }
         return LUZ_SINAL_APAGADO;
     default:
         return LUZ_SINAL_CONECTANDO;

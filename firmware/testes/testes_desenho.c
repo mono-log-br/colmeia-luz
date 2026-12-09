@@ -238,6 +238,16 @@ TESTE(conectando_corre_na_fita_de_cima)
     luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTANDO, 500, &sem_teto, buf, 2);
     const int sinal[][2] = { { 0, 2 } };
     CONFERIR_INT(0, conferir_acesos(px, 36, sinal, 1, 0xFF8C00));
+    /* Conectou: a fita de cima inteira pisca verde (rápido); sem fita de cima, os 3 LEDs. */
+    buf[0].fita_cima = 36;
+    luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTOU, 0, &sem_teto, buf, 2);
+    const int fita[][2] = { { 0, 35 } };
+    CONFERIR_INT(0, conferir_acesos(px, 36, fita, 1, 0x00FF00));
+    luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTOU, 300, &sem_teto, buf, 2);
+    CONFERIR_INT(0, conferir_acesos(px, 36, NULL, 0, 0));
+    buf[0].fita_cima = 11;
+    luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTOU, 0, &sem_teto, buf, 2);
+    CONFERIR_INT(0, conferir_acesos(px, 36, sinal, 1, 0x00FF00));
     /* Os outros sinais continuam nos 3 primeiros LEDs. */
     buf[0].fita_cima = 36;
     luz_desenhar(NULL, NULL, LUZ_SINAL_ATUALIZANDO, 0, &sem_teto, buf, 2);

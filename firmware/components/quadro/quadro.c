@@ -78,7 +78,7 @@ int quadro_receber_mapa(const char *json, size_t tamanho)
         tem_mapa = true;
         tem_quadro = false; /* o quadro velho aponta para o mapa velho */
         quadro->n_acesos = 0;
-        luz_cx_mapa(&conexao);
+        luz_cx_mapa(&conexao, quadro_agora_ms());
         /* Quantos LEDs mandar: os do mapa; uma saída que o mapa não tem fica com o máximo (apagada). */
         for (int s = 0; s < FITA_SAIDAS; s++) {
             uint16_t n = s < mapa->n_saidas ? mapa->saidas[s].leds : LEDS_MAX;
