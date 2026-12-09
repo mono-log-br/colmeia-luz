@@ -1,6 +1,7 @@
 // Um mapa inventado como a API o calcularia: N linhas x M colunas de nichos, N+1 fitas por lado ligadas em
-// ziguezague numa saída, uma folga de LEDs na ponta de cada fita (do lado em que ela começa), e o lado de trás
-// espelhado (a coluna 1 de quem lê é a da direita de quem embala).
+// ziguezague numa saída, uma folga de LEDs na ponta de cada fita (do lado em que ela começa). Como na API
+// (MapaLuz.cs), as fitas de trás começam no mesmo canto da estante e seguem o mesmo caminho: os índices são os da
+// frente, e quem embala vê a coluna 1 à direita (o espelho fica só no desenho).
 
 const letra = (i) => {
   let s = '';
@@ -25,7 +26,7 @@ export function gerarMapa({
   const porFita = folga + colunas * ledsPorNicho;
   const leds = (linhas + 1) * porFita;
 
-  // Os LEDs da coluna "posicao" (0 = a da esquerda de quem olha aquele lado) na fita k.
+  // Os LEDs da coluna "posicao" (0 = a da esquerda de quem lê, na frente) na fita k.
   const trecho = (k, posicao) => {
     const inicio = k * porFita;
     // Fitas pares correm da esquerda para a direita; ímpares, da direita para a esquerda.
@@ -39,8 +40,7 @@ export function gerarMapa({
     for (let c = 0; c < colunas; c++) {
       const nicho = { c: `${letra(r)}${c + 1}` };
       for (const lado of lados) {
-        const posicao = lado === 'T' ? colunas - 1 - c : c;
-        nicho[lado] = { c: trecho(r, posicao), b: trecho(r + 1, posicao) };
+        nicho[lado] = { c: trecho(r, c), b: trecho(r + 1, c) };
       }
       nichos.push(nicho);
     }

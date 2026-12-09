@@ -7,8 +7,9 @@
 //        [--linhas 4] [--colunas 6] [--leds-por-nicho 9] [--folga 3]
 //
 // O módulo tem "linhas" x "colunas" nichos, linhas + 1 fitas por lado em ziguezague, cada fita com "folga" LEDs
-// sem nicho no começo e "leds-por-nicho" LEDs por nicho. Ajuste à bancada: 4 fitas de 36 LEDs sem folga, só
-// frente, são --linhas 3 --colunas 4 --leds-por-nicho 9 --folga 0 --so-frente.
+// sem nicho no começo e "leds-por-nicho" LEDs por nicho; as de trás começam no mesmo canto da estante. Ajuste à
+// bancada: 4 fitas de 36 LEDs por lado, sem folga, são --linhas 3 --colunas 4 --leds-por-nicho 9 --folga 0 (mais
+// --so-frente se só a frente estiver ligada).
 //
 // Para a placa, use o IP desta máquina na rede como endereço da API na página de configuração
 // (http://192.168.x.y:5000) e o código acima.
