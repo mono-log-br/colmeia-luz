@@ -7,6 +7,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "esp_err.h"
 #include "luz_mapa.h"
@@ -28,6 +29,12 @@ esp_err_t armazenamento_ler(armazenamento_config_t *config);
 esp_err_t armazenamento_gravar(const armazenamento_config_t *config);
 
 esp_err_t armazenamento_apagar_token(void);
+
+/* Os LEDs da fita de cima do último mapa, para a maré do conectando já no boot (antes de chegar mapa); 0 se nunca
+ * veio. */
+uint16_t armazenamento_fita_cima(void);
+
+esp_err_t armazenamento_gravar_fita_cima(uint16_t leds);
 
 /* A senha WPA2 da rede de configuração: sorteada na primeira vez e guardada. */
 esp_err_t armazenamento_senha_configuracao(char *senha, size_t capacidade);

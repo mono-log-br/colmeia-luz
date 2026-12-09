@@ -76,8 +76,102 @@ void luz_sinal_cor(luz_sinal_t sinal, int64_t agora_ms, uint8_t rgb[3])
         rgb[1] = 0xFF;
         rgb[2] = 0xFF;
         break;
+    case LUZ_SINAL_CONECTOU:
+        if (luz_ritmo_aceso(LUZ_RITMO_RAPIDO, agora_ms)) {
+            rgb[1] = 0xFF;
+        }
+        break;
     default:
         break;
+    }
+}
+
+uint16_t luz_fita_cima(const luz_mapa_t *mapa)
+{
+    if (mapa == NULL || mapa->n_saidas < 1) {
+        return 0;
+    }
+    int ultimo = -1;
+    for (int i = 0; i < mapa->n_nichos; i++) {
+        const luz_trecho_t *c = &mapa->nichos[i].saida[0].cima;
+        if (!c->presente || (int)c->ultimo <= ultimo) {
+            continue;
+        }
+        /* O de cima de um nicho que é o de baixo de outro está numa fita do meio. */
+        bool do_meio = false;
+        for (int j = 0; j < mapa->n_nichos && !do_meio; j++) {
+            const luz_trecho_t *b = &mapa->nichos[j].saida[0].baixo;
+            do_meio = b->presente && b->primeiro <= c->ultimo && c->primeiro <= b->ultimo;
+        }
+        if (!do_meio) {
+            ultimo = c->ultimo;
+        }
+    }
+    return ultimo < 0 ? 0 : (uint16_t)(ultimo + 1);
+}
+
+/* cubic-bezier(.65, 0, .35, 1): o x da curva vira o t por bissecção e o t vira o y. */
+static double suave(double x)
+{
+    double lo = 0, hi = 1, t = x;
+    for (int i = 0; i < 24; i++) {
+        t = (lo + hi) / 2;
+        double u = 1 - t;
+        double bx = 3 * u * u * t * 0.65 + 3 * u * t * t * 0.35 + t * t * t;
+        if (bx < x) {
+            lo = t;
+        } else {
+            hi = t;
+        }
+    }
+    double u = 1 - t;
+    return 3 * u * t * t + t * t * t;
+}
+
+int32_t luz_mare_posicao(int bolinha, int64_t agora_ms, uint16_t leds)
+{
+    /* Os quadros-chave, em % do ciclo, como na web: a de índice i sai da esquerda em 9-3i, chega à direita em
+     * 50-3i, sai de lá em 50+3i e volta à esquerda em 91+3i. */
+    int i = bolinha;
+    int32_t esquerda = i * LUZ_MARE_PASSO * 1000;
+    int32_t direita = ((int32_t)leds - 1 - (LUZ_MARE_BOLINHAS - 1 - i) * LUZ_MARE_PASSO) * 1000;
+    double x = (double)resto(agora_ms, LUZ_MARE_CICLO_MS) * 100.0 / LUZ_MARE_CICLO_MS;
+    double sai = 9 - 3 * i, chega = 50 - 3 * i, volta = 50 + 3 * i, fim = 91 + 3 * i;
+    double p;
+    if (x < sai) {
+        p = esquerda;
+    } else if (x < chega) {
+        p = esquerda + (direita - esquerda) * suave((x - sai) / (chega - sai));
+    } else if (x < volta) {
+        p = direita;
+    } else if (x < fim) {
+        p = direita + (esquerda - direita) * suave((x - volta) / (fim - volta));
+    } else {
+        p = esquerda;
+    }
+    return (int32_t)(p + 0.5);
+}
+
+static void somar(uint8_t *rgb, uint16_t leds, int32_t led, const uint8_t cor[3], int32_t milesimos)
+{
+    if (led < 0 || led >= leds || milesimos <= 0) {
+        return;
+    }
+    for (int c = 0; c < 3; c++) {
+        uint8_t v = (uint8_t)((int32_t)cor[c] * milesimos / 1000);
+        if (v > rgb[3 * led + c]) {
+            rgb[3 * led + c] = v;
+        }
+    }
+}
+
+void luz_mare_desenhar(int64_t agora_ms, const uint8_t cor[3], uint8_t *rgb, uint16_t leds)
+{
+    for (int i = 0; i < LUZ_MARE_BOLINHAS; i++) {
+        int32_t p = luz_mare_posicao(i, agora_ms, leds);
+        int32_t led = p / 1000, fracao = p % 1000;
+        somar(rgb, leds, led, cor, 1000 - fracao);
+        somar(rgb, leds, led + 1, cor, fracao);
     }
 }
 
@@ -144,7 +238,20 @@ uint32_t luz_desenhar(const luz_mapa_t *mapa, const luz_quadro_t *quadro, luz_si
         }
     }
 
-    if (!algum_nicho && sinal != LUZ_SINAL_APAGADO && n_saidas > 0) {
+    uint16_t fita_cima = n_saidas > 0 ? saidas[0].fita_cima : 0;
+    if (n_saidas > 0 && fita_cima > saidas[0].leds) {
+        fita_cima = saidas[0].leds;
+    }
+    if (!algum_nicho && sinal == LUZ_SINAL_CONECTANDO && fita_cima >= LUZ_MARE_MIN_LEDS) {
+        static const uint8_t ambar[3] = { 0xFF, 0x8C, 0x00 };
+        luz_mare_desenhar(agora_ms, ambar, saidas[0].rgb, fita_cima);
+    } else if (!algum_nicho && sinal == LUZ_SINAL_CONECTOU && fita_cima >= LUZ_MARE_MIN_LEDS) {
+        uint8_t cor[3];
+        luz_sinal_cor(sinal, agora_ms, cor);
+        for (uint32_t i = 0; i < fita_cima; i++) {
+            memcpy(&saidas[0].rgb[3 * i], cor, 3);
+        }
+    } else if (!algum_nicho && sinal != LUZ_SINAL_APAGADO && n_saidas > 0) {
         uint8_t cor[3];
         luz_sinal_cor(sinal, agora_ms, cor);
         for (uint32_t i = 0; i < LUZ_LEDS_SINAL && i < saidas[0].leds; i++) {

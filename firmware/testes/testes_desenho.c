@@ -5,7 +5,7 @@
 static luz_mapa_t mapa;
 static luz_quadro_t quadro;
 static uint8_t px0[33 * 3], px1[33 * 3];
-static luz_buffer_t saidas[2] = { { px0, 33 }, { px1, 33 } };
+static luz_buffer_t saidas[2] = { { px0, 33, 0 }, { px1, 33, 0 } };
 static const luz_limites_t sem_teto = { 255, 1000000, 20 };
 
 static void preparar(const char *json_quadro)
@@ -180,6 +180,80 @@ TESTE(nicho_desconhecido_nao_acende_nada)
     CONFERIR_INT(0, conferir_acesos(px0, 33, NULL, 0, 0));
 }
 
+TESTE(fita_cima_e_a_primeira_fita_da_saida_0)
+{
+    luz_mapa_ler(MAPA_TESTE, strlen(MAPA_TESTE), &mapa);
+    CONFERIR_INT(11, luz_fita_cima(&mapa)); /* folga 0..2 + A1 e A2 até 10; 14..21 é fita do meio */
+    luz_mapa_ler(MAPA_SO_FRENTE, strlen(MAPA_SO_FRENTE), &mapa);
+    CONFERIR_INT(7, luz_fita_cima(&mapa));
+    CONFERIR_INT(0, luz_fita_cima(NULL));
+}
+
+TESTE(mare_vai_e_volta_sem_se_atravessar)
+{
+    /* No começo, em fila na esquerda: 0, 2, 4, 6. */
+    for (int i = 0; i < LUZ_MARE_BOLINHAS; i++) {
+        CONFERIR_INT(i * 2000, luz_mare_posicao(i, 0, 36));
+    }
+    /* Na metade do ciclo, em fila na direita: 29, 31, 33, 35. */
+    for (int i = 0; i < LUZ_MARE_BOLINHAS; i++) {
+        CONFERIR_INT((29 + 2 * i) * 1000, luz_mare_posicao(i, LUZ_MARE_CICLO_MS / 2, 36));
+    }
+    /* A da direita sai primeiro: em 2% do ciclo só ela andou. */
+    int64_t t = LUZ_MARE_CICLO_MS * 2 / 100;
+    CONFERIR_INT(0, luz_mare_posicao(0, t, 36));
+    CONFERIR_INT(4000, luz_mare_posicao(2, t, 36));
+    CONFERIR(luz_mare_posicao(3, t, 36) > 6000);
+    /* Nunca se atravessam, e o ciclo se repete. */
+    int erros = 0;
+    for (int64_t ms = 0; ms < LUZ_MARE_CICLO_MS; ms += 5) {
+        for (int i = 0; i + 1 < LUZ_MARE_BOLINHAS; i++) {
+            erros += luz_mare_posicao(i, ms, 36) >= luz_mare_posicao(i + 1, ms, 36);
+        }
+        erros += luz_mare_posicao(1, ms, 36) != luz_mare_posicao(1, ms + LUZ_MARE_CICLO_MS, 36);
+    }
+    CONFERIR_INT(0, erros);
+}
+
+TESTE(conectando_corre_na_fita_de_cima)
+{
+    uint8_t px[36 * 3], vazio[3 * 3];
+    luz_buffer_t buf[2] = { { px, 36, 36 }, { vazio, 3, 0 } };
+    luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTANDO, 0, &sem_teto, buf, 2);
+    const int bolinhas[][2] = { { 0, 0 }, { 2, 2 }, { 4, 4 }, { 6, 6 } };
+    CONFERIR_INT(0, conferir_acesos(px, 36, bolinhas, 4, 0xFF8C00));
+    /* Entre dois LEDs, a cor se divide entre eles. */
+    luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTANDO, LUZ_MARE_CICLO_MS / 4, &sem_teto, buf, 2);
+    int acesos = 0;
+    for (int i = 0; i < 36; i++) {
+        acesos += px[3 * i] > 0;
+        CONFERIR_INT(0, px[3 * i + 2]);
+    }
+    CONFERIR(acesos >= 4 && acesos <= 8);
+    /* Fita de cima maior que a saída: fica na saída. Pequena demais: volta aos 3 LEDs. */
+    buf[0].fita_cima = 500;
+    luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTANDO, 0, &sem_teto, buf, 2);
+    CONFERIR_INT(0, conferir_acesos(px, 36, bolinhas, 4, 0xFF8C00));
+    buf[0].fita_cima = 11;
+    luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTANDO, 500, &sem_teto, buf, 2);
+    const int sinal[][2] = { { 0, 2 } };
+    CONFERIR_INT(0, conferir_acesos(px, 36, sinal, 1, 0xFF8C00));
+    /* Conectou: a fita de cima inteira pisca verde (rápido); sem fita de cima, os 3 LEDs. */
+    buf[0].fita_cima = 36;
+    luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTOU, 0, &sem_teto, buf, 2);
+    const int fita[][2] = { { 0, 35 } };
+    CONFERIR_INT(0, conferir_acesos(px, 36, fita, 1, 0x00FF00));
+    luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTOU, 300, &sem_teto, buf, 2);
+    CONFERIR_INT(0, conferir_acesos(px, 36, NULL, 0, 0));
+    buf[0].fita_cima = 11;
+    luz_desenhar(NULL, NULL, LUZ_SINAL_CONECTOU, 0, &sem_teto, buf, 2);
+    CONFERIR_INT(0, conferir_acesos(px, 36, sinal, 1, 0x00FF00));
+    /* Os outros sinais continuam nos 3 primeiros LEDs. */
+    buf[0].fita_cima = 36;
+    luz_desenhar(NULL, NULL, LUZ_SINAL_ATUALIZANDO, 0, &sem_teto, buf, 2);
+    CONFERIR_INT(0, conferir_acesos(px, 36, sinal, 1, 0x00FFFF));
+}
+
 void testes_desenho(void)
 {
     RODAR(moldura_acende_cima_e_baixo_exatos);
@@ -193,4 +267,7 @@ void testes_desenho(void)
     RODAR(sinal_nao_aparece_com_nicho_aceso);
     RODAR(sinal_tambem_tem_teto);
     RODAR(nicho_desconhecido_nao_acende_nada);
+    RODAR(fita_cima_e_a_primeira_fita_da_saida_0);
+    RODAR(mare_vai_e_volta_sem_se_atravessar);
+    RODAR(conectando_corre_na_fita_de_cima);
 }

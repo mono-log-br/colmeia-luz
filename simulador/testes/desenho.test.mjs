@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SINAL, desenhar, limitesEfetivos, ritmoAceso } from '../lib/desenho.mjs';
+import { MARE, SINAL, desenhar, fitaCima, limitesEfetivos, marePosicao, ritmoAceso } from '../lib/desenho.mjs';
 import { lerMapa, lerQuadro } from '../lib/mapa.mjs';
 import { gerarMapa } from '../lib/mapa-falso.mjs';
 import { espera, regraAtualizacao, versaoCodigo } from '../lib/conexao.mjs';
@@ -61,6 +61,58 @@ test('sinal nos 3 primeiros LEDs da saída 0, só sem nicho aceso', () => {
   assert.deepEqual([...s.saidas[0].slice(0, 3)], [255, 140, 0]);
   const apagado = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTANDO, agoraMs: 1100, limites: semTeto, leds });
   assert.deepEqual(acesos(apagado.saidas[0]), []);
+});
+
+test('fita de cima: a primeira fita da saída 0, até o último trecho de cima que não é fita do meio', () => {
+  assert.equal(fitaCima(mapa), 57); // 4 x 6: 3 de folga + 6 nichos de 9
+  assert.equal(fitaCima(lerMapa(gerarMapa({ linhas: 3, colunas: 4, folga: 0, lados: ['F'] }))), 36); // a bancada
+  const teste = lerMapa({
+    dsModulo: 'Z9 / módulo 1',
+    saidas: [{ lado: 'F', leds: 33 }, { lado: 'T', leds: 33 }],
+    nichos: [
+      { c: 'A1', F: { c: [3, 6], b: [21, 18] }, T: { c: [7, 10], b: [14, 17] } },
+      { c: 'A2', F: { c: [7, 10], b: [14, 17] }, T: { c: [3, 6], b: [18, 21] } },
+      { c: 'B1', F: { c: [18, 21], b: [25, 28] }, T: { c: [14, 17], b: [29, 32] } },
+      { c: 'B2', F: { c: [14, 17], b: [29, 32] }, T: { c: [18, 21], b: [25, 28] } },
+    ],
+  });
+  assert.equal(fitaCima(teste), 11); // o mesmo do teste do firmware
+  assert.equal(fitaCima(null), 0);
+});
+
+test('maré: em fila na esquerda, em fila na direita na metade, a da direita sai primeiro, nunca se atravessam', () => {
+  assert.deepEqual([0, 1, 2, 3].map((i) => marePosicao(i, 0, 36)), [0, 2000, 4000, 6000]);
+  assert.deepEqual([0, 1, 2, 3].map((i) => marePosicao(i, MARE.cicloMs / 2, 36)), [29000, 31000, 33000, 35000]);
+  const t = (MARE.cicloMs * 2) / 100;
+  assert.equal(marePosicao(0, t, 36), 0);
+  assert.equal(marePosicao(2, t, 36), 4000);
+  assert.ok(marePosicao(3, t, 36) > 6000);
+  for (let ms = 0; ms < MARE.cicloMs; ms += 5) {
+    for (let i = 0; i < 3; i++) assert.ok(marePosicao(i, ms, 36) < marePosicao(i + 1, ms, 36), `${ms} ms, bolinha ${i}`);
+    assert.equal(marePosicao(1, ms, 36), marePosicao(1, ms + MARE.cicloMs, 36));
+  }
+});
+
+test('conectando: a maré na fita de cima; sem fita de cima que caiba, os 3 LEDs', () => {
+  const s = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTANDO, agoraMs: 0, limites: semTeto, leds: [36, 3], fitaCima: 36 });
+  assert.deepEqual(acesos(s.saidas[0]), [0, 2, 4, 6]);
+  assert.deepEqual([...s.saidas[0].slice(6, 9)], [255, 140, 0]);
+  const meio = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTANDO, agoraMs: MARE.cicloMs / 4, limites: semTeto, leds: [36, 3], fitaCima: 36 });
+  const n = acesos(meio.saidas[0]).length;
+  assert.ok(n >= 4 && n <= 8);
+  const grande = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTANDO, agoraMs: 0, limites: semTeto, leds: [36, 3], fitaCima: 500 });
+  assert.deepEqual(acesos(grande.saidas[0]), [0, 2, 4, 6]);
+  const curta = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTANDO, agoraMs: 500, limites: semTeto, leds: [36, 3], fitaCima: 11 });
+  assert.deepEqual(acesos(curta.saidas[0]), [0, 1, 2]);
+  const conectou = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTOU, agoraMs: 0, limites: semTeto, leds: [36, 3], fitaCima: 36 });
+  assert.deepEqual(acesos(conectou.saidas[0]), faixa(0, 35));
+  assert.deepEqual([...conectou.saidas[0].slice(0, 3)], [0, 255, 0]);
+  const conectouApagado = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTOU, agoraMs: 300, limites: semTeto, leds: [36, 3], fitaCima: 36 });
+  assert.deepEqual(acesos(conectouApagado.saidas[0]), []);
+  const conectouCurta = desenhar({ mapa: null, quadro: null, sinal: SINAL.CONECTOU, agoraMs: 0, limites: semTeto, leds: [36, 3], fitaCima: 11 });
+  assert.deepEqual(acesos(conectouCurta.saidas[0]), [0, 1, 2]);
+  const atualizando = desenhar({ mapa: null, quadro: null, sinal: SINAL.ATUALIZANDO, agoraMs: 0, limites: semTeto, leds: [36, 3], fitaCima: 36 });
+  assert.deepEqual(acesos(atualizando.saidas[0]), [0, 1, 2]);
 });
 
 test('regras de versão, espera e atualização', () => {

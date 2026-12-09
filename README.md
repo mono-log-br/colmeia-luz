@@ -113,9 +113,10 @@ configuração sozinho.
 
 ### Sinais
 
-Nos 3 primeiros LEDs da saída 0 (a folga da ponta da fita de cima, do lado do controlador):
-azul pulsando = configuração; âmbar 1 s / 1 s = conectando ou sem notícia há 70 s; ciano = atualizando; apagado =
-conectado. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto: no modo de configuração, a rede e a
+Na saída 0: azul pulsando nos 3 primeiros LEDs = configuração; 4 bolinhas âmbar em maré pela fita de cima =
+conectando ou sem notícia há 70 s (antes do primeiro mapa, âmbar 1 s / 1 s nos 3 primeiros LEDs); a fita de cima inteira piscando verde por 1 s = acabou de conectar (não na reconexão de
+sempre, dentro da carência); ciano nos 3 primeiros = atualizando; apagado = conectado. A fita de cima sai do mapa (do LED 0 ao último trecho de cima que não
+é fita do meio) e fica guardada na NVS. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto: no modo de configuração, a rede e a
 senha do aparelho e o endereço da página; nos outros estados, um título e até 5 linhas (o módulo, há quanto tempo
 chegou o último evento da API, a rede, o sinal do Wi-Fi e o IP), redesenhadas a cada 2 s. O sinal é ótimo a partir de
 -55 dBm, bom até -67, regular até -75 e fraco abaixo. Texto comprido quebra nas palavras. As fontes são a Terminus em

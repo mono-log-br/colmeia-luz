@@ -22,6 +22,7 @@ extern "C" {
 #define LUZ_ESPERA_BASE_MS 1000
 #define LUZ_ESPERA_MAX_MS 30000
 #define LUZ_SORTEIO_MAX_PERMIL 200 /* até 20% a mais */
+#define LUZ_CONECTOU_MS 1000 /* a fita de cima pisca verde por este tempo quando conecta */
 
 typedef enum {
     LUZ_CX_CONFIGURACAO = 0,
@@ -45,6 +46,7 @@ typedef struct {
     unsigned tentativas;    /* falhas seguidas desde o último evento */
     uint32_t retry_ms;      /* do "retry:" do fluxo; 0 = não veio */
     int64_t carencia_ate_ms; /* depois da queda, mantém o último quadro até aqui; 0 = sem carência */
+    int64_t conectou_ms;    /* quando chegou o mapa depois de um conectando à vista; -1 = não pisca */
 } luz_conexao_t;
 
 void luz_cx_iniciar(luz_conexao_t *cx);
@@ -58,8 +60,9 @@ luz_cx_acao_t luz_cx_resposta(luz_conexao_t *cx, int status, int64_t agora_ms, u
 /* Um evento qualquer chegou (todo evento é notícia). */
 void luz_cx_evento(luz_conexao_t *cx, int64_t agora_ms);
 
-/* O mapa desta conexão foi lido. */
-void luz_cx_mapa(luz_conexao_t *cx);
+/* O mapa desta conexão foi lido. Fora da carência (a reconexão de sempre, que não aparece), é a hora em que
+ * conectou: o sinal de conectou vale por LUZ_CONECTOU_MS. */
+void luz_cx_mapa(luz_conexao_t *cx, int64_t agora_ms);
 
 void luz_cx_retry(luz_conexao_t *cx, uint32_t retry_ms);
 

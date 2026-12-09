@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 import { readFile, writeFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Aparelho, VERSAO, parear } from './lib/aparelho.mjs';
-import { desenhar, limitesEfetivos } from './lib/desenho.mjs';
+import { desenhar, fitaCima, limitesEfetivos } from './lib/desenho.mjs';
 import { desenharTela } from './lib/terminal.mjs';
 
 const ARQUIVO_TOKEN = fileURLToPath(new URL('./.token.json', import.meta.url));
@@ -131,6 +131,7 @@ if (!semTela) {
       agoraMs: Date.now(),
       limites: limitesEfetivos(mapaVisto?.limites),
       leds,
+      fitaCima: fitaCima(mapaVisto),
     });
     const linhas = desenharTela({
       mapa: mapaVisto,
