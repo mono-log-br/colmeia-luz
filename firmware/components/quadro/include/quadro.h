@@ -41,3 +41,7 @@ int64_t quadro_ultimo_evento_ms(void);
 
 /* Nome do módulo no mapa atual (vazio sem mapa). */
 void quadro_modulo(char *saida, size_t capacidade);
+
+/* Liga ou desliga a demo da bancada (luz_demo.h): enquanto ligada, os nichos mostram a demo no lugar do quadro,
+ * com o mapa atual (sem mapa, nada acende). Devolve se ficou ligada. */
+bool quadro_demo_alternar(void);

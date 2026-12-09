@@ -27,9 +27,11 @@ static const char *TAG = "colmeia";
 static RTC_NOINIT_ATTR uint32_t pedido_configuracao;
 
 #define BOTAO_SEGURAR_MS 5000
+#define BOTAO_TOQUE_MS 100
 
-/* BOOT segurado 5 s (logo depois de ligar, ou a qualquer momento): modo de configuração. Segurar o BOOT
- * enquanto liga a placa a põe no modo de gravação do ROM: aperte depois de ligar. */
+/* BOOT segurado 5 s (logo depois de ligar, ou a qualquer momento): modo de configuração. Toque curto: liga ou
+ * desliga a demo da bancada. Segurar o BOOT enquanto liga a placa a põe no modo de gravação do ROM: aperte
+ * depois de ligar. */
 static void tarefa_botao(void *arg)
 {
     gpio_config_t config = {
@@ -49,6 +51,9 @@ static void tarefa_botao(void *arg)
                 esp_restart();
             }
         } else {
+            if (segurado_ms >= BOTAO_TOQUE_MS) {
+                quadro_demo_alternar();
+            }
             segurado_ms = 0;
         }
     }

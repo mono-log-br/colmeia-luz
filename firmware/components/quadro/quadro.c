@@ -10,6 +10,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "luz_demo.h"
 #include "luz_desenho.h"
 #include "sdkconfig.h"
 #include "tela.h"
@@ -35,6 +36,9 @@ static uint8_t pixels[FITA_SAIDAS][LEDS_MAX * 3];
 static uint16_t leds_enviar[FITA_SAIDAS] = { LEDS_MAX, LEDS_MAX };
 static uint16_t fita_cima; /* do último mapa, guardada na NVS: a maré do conectando já sai certa no boot */
 static quadro_ao_mudar_t ao_mudar;
+static bool demo;              /* a demo da bancada no lugar do quadro */
+static int64_t demo_inicio_ms;
+static luz_quadro_t quadro_demo;
 
 static const luz_limites_t limites_firmware = {
     .brilho = CONFIG_COLMEIA_BRILHO_MAX,
@@ -160,6 +164,17 @@ void quadro_modulo(char *saida, size_t capacidade)
     xSemaphoreGive(trava);
 }
 
+bool quadro_demo_alternar(void)
+{
+    xSemaphoreTake(trava, portMAX_DELAY);
+    demo = !demo;
+    demo_inicio_ms = quadro_agora_ms();
+    bool ligada = demo, com_mapa = tem_mapa;
+    xSemaphoreGive(trava);
+    ESP_LOGI(TAG, "demo %s%s", ligada ? "ligada" : "desligada", ligada && !com_mapa ? " (sem mapa: nada acende)" : "");
+    return ligada;
+}
+
 static void tarefa_desenho(void *arg)
 {
     luz_cx_estado_t estado_anterior = (luz_cx_estado_t)-1;
@@ -181,8 +196,14 @@ static void tarefa_desenho(void *arg)
             buffers[s].leds = leds_enviar[s];
             buffers[s].fita_cima = s == 0 ? fita_cima : 0;
         }
-        luz_desenhar(pode ? mapa : NULL, (pode && tem_quadro) ? quadro : NULL, sinal, agora, &limites, buffers,
-                     FITA_SAIDAS);
+        if (demo && tem_mapa) {
+            /* A demo não depende da conexão: só do último mapa. Tetos de brilho e corrente valem igual. */
+            luz_demo_quadro(mapa, agora - demo_inicio_ms, &quadro_demo);
+            luz_desenhar(mapa, &quadro_demo, LUZ_SINAL_APAGADO, agora, &limites, buffers, FITA_SAIDAS);
+        } else {
+            luz_desenhar(pode ? mapa : NULL, (pode && tem_quadro) ? quadro : NULL, sinal, agora, &limites, buffers,
+                         FITA_SAIDAS);
+        }
         luz_cx_estado_t estado = conexao.estado;
         xSemaphoreGive(trava);
 
