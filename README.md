@@ -111,6 +111,10 @@ placa a põe no modo de gravação do ROM, não no de configuração). Com o apa
 em branco para só trocar o Wi-Fi ou a API. Um 401 no fluxo (desconectado no web) apaga o token e volta ao modo de
 configuração sozinho.
 
+Demo: um **toque curto no BOOT** liga e desliga. Um nicho aceso corre na diagonal pela grade do mapa atual, quica
+nas bordas e troca de cor a cada batida; quando acerta um canto em cheio, a colmeia inteira acende por um passo.
+Enquanto ela roda, o quadro da API não aparece (o fluxo segue conectado); sem mapa, nada acende.
+
 ### Sinais
 
 Na saída 0: azul pulsando nos 3 primeiros LEDs = configuração; 4 bolinhas âmbar em maré pela fita de cima =
