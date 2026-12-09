@@ -4,6 +4,11 @@
 //   node simulador/servidor-falso.mjs [--porta 5000] [--codigo ABCD-2345] [--token token-falso-de-teste]
 //        [--quadro-ms 3000] [--batimento-ms 25000] [--duracao-max-s 0] [--retry-ms N] [--so-frente]
 //        [--desligado] [--bin caminho.bin --versao-atual 101 --versao-minima 100 --sha256 ...]
+//        [--linhas 4] [--colunas 6] [--leds-por-nicho 9] [--folga 3]
+//
+// O módulo tem "linhas" x "colunas" nichos, linhas + 1 fitas por lado em ziguezague, cada fita com "folga" LEDs
+// sem nicho no começo e "leds-por-nicho" LEDs por nicho. Ajuste à bancada: 4 fitas de 36 LEDs sem folga, só
+// frente, são --linhas 3 --colunas 4 --leds-por-nicho 9 --folga 0 --so-frente.
 //
 // Para a placa, use o IP desta máquina na rede como endereço da API na página de configuração
 // (http://192.168.x.y:5000) e o código acima.
@@ -25,6 +30,10 @@ const { values: a } = parseArgs({
     'retry-ms': { type: 'string' },
     'so-frente': { type: 'boolean', default: false },
     desligado: { type: 'boolean', default: false },
+    linhas: { type: 'string', default: '4' },
+    colunas: { type: 'string', default: '6' },
+    'leds-por-nicho': { type: 'string', default: '9' },
+    folga: { type: 'string', default: '3' },
     bin: { type: 'string' },
     'versao-atual': { type: 'string' },
     'versao-minima': { type: 'string' },
@@ -59,6 +68,10 @@ const falso = criarServidorFalso({
   desligado: a.desligado,
   versao,
   arquivoBin: a.bin ?? null,
+  linhas: Number(a.linhas),
+  colunas: Number(a.colunas),
+  ledsPorNicho: Number(a['leds-por-nicho']),
+  folga: Number(a.folga),
 });
 
 const base = await falso.escutar(Number(a.porta));

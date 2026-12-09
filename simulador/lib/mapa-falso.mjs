@@ -18,7 +18,7 @@ export function gerarMapa({
   ledsPorNicho = 9,
   folga = 3,
   lados = ['F', 'T'],
-  limites = { brilho: 160, correnteMa: 8000, maPorCanal: 20 },
+  limites = { brilho: 60, correnteMa: 8000, maPorCanal: 20 },
   versao = null,
   modulo = 'C1 / módulo 1',
 } = {}) {
