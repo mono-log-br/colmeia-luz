@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "armazenamento.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "fita.h"
@@ -32,6 +33,7 @@ static SemaphoreHandle_t trava_leitura; /* uma leitura de cada vez usa os reserv
 
 static uint8_t pixels[FITA_SAIDAS][LEDS_MAX * 3];
 static uint16_t leds_enviar[FITA_SAIDAS] = { LEDS_MAX, LEDS_MAX };
+static uint16_t fita_cima; /* do último mapa, guardada na NVS: a maré do conectando já sai certa no boot */
 static quadro_ao_mudar_t ao_mudar;
 
 static const luz_limites_t limites_firmware = {
@@ -68,7 +70,10 @@ int quadro_receber_mapa(const char *json, size_t tamanho)
                          novo->saidas[s].leds, LEDS_MAX);
             }
         }
+        uint16_t cima = luz_fita_cima(novo);
         xSemaphoreTake(trava, portMAX_DELAY);
+        bool cima_mudou = cima != fita_cima;
+        fita_cima = cima;
         mapa = novo;
         tem_mapa = true;
         tem_quadro = false; /* o quadro velho aponta para o mapa velho */
@@ -80,8 +85,11 @@ int quadro_receber_mapa(const char *json, size_t tamanho)
             leds_enviar[s] = n > LEDS_MAX ? LEDS_MAX : n;
         }
         xSemaphoreGive(trava);
-        ESP_LOGI(TAG, "mapa: %s, %d nichos, %d saídas, %d trechos ignorados", novo->modulo, novo->n_nichos,
-                 novo->n_saidas, novo->trechos_ignorados);
+        ESP_LOGI(TAG, "mapa: %s, %d nichos, %d saídas, %d trechos ignorados, fita de cima com %u LEDs",
+                 novo->modulo, novo->n_nichos, novo->n_saidas, novo->trechos_ignorados, cima);
+        if (cima_mudou && armazenamento_gravar_fita_cima(cima) != ESP_OK) {
+            ESP_LOGW(TAG, "não guardou a fita de cima");
+        }
     } else {
         ESP_LOGW(TAG, "mapa inválido (%d)", r);
     }
@@ -171,6 +179,7 @@ static void tarefa_desenho(void *arg)
         for (int s = 0; s < FITA_SAIDAS; s++) {
             buffers[s].rgb = pixels[s];
             buffers[s].leds = leds_enviar[s];
+            buffers[s].fita_cima = s == 0 ? fita_cima : 0;
         }
         luz_desenhar(pode ? mapa : NULL, (pode && tem_quadro) ? quadro : NULL, sinal, agora, &limites, buffers,
                      FITA_SAIDAS);
@@ -204,6 +213,7 @@ esp_err_t quadro_iniciar(quadro_ao_mudar_t ao_mudar_estado)
      * enquanto tiver energia, inclusive depois de um reset ou de uma gravação. */
     led_placa_cor(0, 0, 0);
     luz_cx_iniciar(&conexao);
+    fita_cima = armazenamento_fita_cima();
     BaseType_t ok = xTaskCreate(tarefa_desenho, "desenho", 4096, NULL, 10, NULL);
     return ok == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
 }

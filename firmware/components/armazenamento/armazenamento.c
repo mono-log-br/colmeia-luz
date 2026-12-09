@@ -89,6 +89,34 @@ esp_err_t armazenamento_apagar_token(void)
     return err;
 }
 
+uint16_t armazenamento_fita_cima(void)
+{
+    nvs_handle_t nvs;
+    uint16_t leds = 0;
+    if (nvs_open(ESPACO, NVS_READONLY, &nvs) == ESP_OK) {
+        if (nvs_get_u16(nvs, "fita_cima", &leds) != ESP_OK) {
+            leds = 0;
+        }
+        nvs_close(nvs);
+    }
+    return leds;
+}
+
+esp_err_t armazenamento_gravar_fita_cima(uint16_t leds)
+{
+    nvs_handle_t nvs;
+    esp_err_t err = nvs_open(ESPACO, NVS_READWRITE, &nvs);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = nvs_set_u16(nvs, "fita_cima", leds);
+    if (err == ESP_OK) {
+        err = nvs_commit(nvs);
+    }
+    nvs_close(nvs);
+    return err;
+}
+
 esp_err_t armazenamento_senha_configuracao(char *senha, size_t capacidade)
 {
     /* Só letras minúsculas, fáceis de digitar no celular, sem as que se confundem na tela (l, o, i). 8 é o mínimo
