@@ -4,9 +4,6 @@ Um controlador por módulo de estante (por exemplo 4 linhas x 6 colunas = 24 nic
 a fonte e as fitas dele; a colmeia maior é a soma de módulos. Hardware aberto e **sem botão nem sensor de
 operação**: o aparelho só mostra.
 
-> Nada disto foi montado e medido ainda. Os pinos da placa precisam ser conferidos no esquema da Waveshare (ver o
-> README da raiz) e a corrente, medida no protótipo.
-
 ## A luz na estante
 
 A fita corre inteira pela borda de cada prateleira, do tampo ao piso, **na frente** (leitura) **e atrás**
