@@ -1,6 +1,7 @@
 {
   "name": "colmeia-luz-simulador",
   "private": true,
+  "license": "MIT",
   "description": "Simulador do aparelho da luz da colmeia e um servidor falso do protocolo, sem dependências.",
   "type": "module",
   "engines": { "node": ">=22" },
