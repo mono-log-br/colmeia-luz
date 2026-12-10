@@ -4,9 +4,6 @@ Um controlador por módulo de estante (por exemplo 4 linhas x 6 colunas = 24 nic
 a fonte e as fitas dele; a colmeia maior é a soma de módulos. Hardware aberto e **sem botão nem sensor de
 operação**: o aparelho só mostra.
 
-> Nada disto foi montado e medido ainda. Os pinos da placa precisam ser conferidos no esquema da Waveshare (ver o
-> README da raiz) e a corrente, medida no protótipo.
-
 ## A luz na estante
 
 A fita corre inteira pela borda de cada prateleira, do tampo ao piso, **na frente** (leitura) **e atrás**
@@ -139,3 +136,11 @@ Sem marcas nem lojas; conferir o certificado (Anatel para o módulo de rádio, I
 7. Antes de ligar a placa: com a fonte ligada e sem dados, meça 5 V nas duas pontas de cada fita.
 8. Grave o firmware, pareie (README da raiz) e use o teste do web (acender nicho a nicho) para conferir o mapa,
    nicho por nicho, nos dois lados.
+
+## Licença
+
+Copyright (c) 2026 mono.log. Este hardware (os documentos desta pasta) é licenciado sob a CERN-OHL-P v2, a licença
+de hardware aberto permissiva do CERN: [LICENSE](LICENSE), ou <https://ohwr.org/cern_ohl_p_v2.txt>. É distribuído
+SEM QUALQUER GARANTIA, inclusive de COMERCIALIZAÇÃO, QUALIDADE SATISFATÓRIA ou ADEQUAÇÃO A UM FIM ESPECÍFICO (ver a
+CERN-OHL-P v2 para as condições aplicáveis). Fonte: <https://github.com/mono-log-br/colmeia-luz>, pasta `hardware/`.
+O nome e o símbolo da mono.log não fazem parte da licença (ver a seção Licença do README da raiz).

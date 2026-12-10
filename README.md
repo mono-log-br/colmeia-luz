@@ -5,9 +5,32 @@ e-commerce, e a luz mostra em que nicho pôr ou de que nicho tirar. Este reposit
 ESP32 por módulo de estante, com fita de LED endereçável na borda de cada prateleira, na frente e atrás), um
 simulador do aparelho em software, um servidor falso do protocolo, os testes e o CI.
 
-O aparelho **só mostra**: não tem botão nem sensor de operação. Ele pareia uma vez com a API do saas e daí em diante
-abre um fluxo de eventos (HTTPS + SSE) e desenha o que chega. O contrato com a API está no
-[PROTOCOLO.md](PROTOCOLO.md); a montagem, em [hardware/README.md](hardware/README.md).
+O aparelho **só mostra**: não tem botão nem sensor de operação. Ele pareia uma vez com a API do saas (o sistema de
+expedição da [mono.log](https://app.mono.log.br), que não está neste repositório) e daí em diante abre um fluxo de
+eventos (HTTPS + SSE) e desenha o que chega. O contrato com a API está no [PROTOCOLO.md](PROTOCOLO.md); a montagem,
+em [hardware/README.md](hardware/README.md).
+
+Firmware, simulador e hardware são abertos (ver [Licença](#licença)). Tudo foi testado na placa do protótipo, uma
+Waveshare ESP32-C6-LCD-1.47 (ver [O que foi testado](#o-que-foi-testado)).
+
+## Por onde começar
+
+- **Ver funcionando sem placa nem conta:** o [simulador](#simulador) (Node 22, sem dependências) pareia com um
+  servidor falso do protocolo e desenha a estante no terminal.
+  ```
+  cd simulador
+  node servidor-falso.mjs &                                   # http://127.0.0.1:5000, código ABCD-2345
+  node aparelho.mjs --api http://localhost:5000 --codigo ABCD-2345
+  ```
+- **Montar o hardware:** [hardware/README.md](hardware/README.md) tem a ligação, a lista de peças, a corrente e a
+  montagem de um módulo de estante.
+- **Gravar o firmware:** compile com o ESP-IDF e grave pela USB ([Firmware](#firmware)). O firmware de
+  desenvolvimento aceita `http://`, então a placa pode parear com o servidor falso rodando na sua máquina (o IP dela
+  na rede como endereço da API, em "Avançado" na página de configuração). Os releases do GitHub trazem a imagem de
+  produção, que só fala HTTPS e vem apontada para a API da mono.log (precisa de conta e de um código de pareamento
+  gerado no web); para gravá-la numa placa nova, ver [Gravar um release](#gravar-um-release).
+- **Falar com outra API:** o [PROTOCOLO.md](PROTOCOLO.md) descreve o pareamento, o fluxo de eventos, o mapa e os
+  quadros; `simulador/servidor-falso.mjs` é uma implementação pequena dele para ler junto.
 
 ## Estrutura
 
@@ -40,6 +63,8 @@ simulador/                    Node 22, sem dependências
   lib/                        leitor SSE, mapa/grade, desenho, regras, servidor, desenho no terminal
   testes/                     node --test
 hardware/README.md            ligação, peças, montagem e corrente
+hardware/LICENSE              CERN-OHL-P-2.0 (o hardware)
+LICENSE                       MIT (firmware, simulador, scripts e documentação)
 scripts/conferir-codificacao.sh   UTF-8 sem BOM e LF em todo arquivo
 .github/workflows/            ci.yml (testes e compilação) e release.yml (por tag v*)
 ```
@@ -95,6 +120,19 @@ idf.py build
 idf.py -p /dev/ttyACM0 flash monitor
 ```
 
+### Gravar um release
+
+Cada release (tag `vX.Y.Z`) traz a imagem de produção e os arquivos da primeira gravação pela USB. Com o
+[esptool](https://github.com/espressif/esptool) (`pip install esptool`) e o `jq`, na pasta dos arquivos baixados:
+
+```
+esptool.py --chip esp32c6 -p /dev/ttyACM0 -b 460800 write_flash \
+  $(jq -r '.flash_files | to_entries | map("\(.key) \(.value | split("/") | last)") | join(" ")' flasher_args.json)
+```
+
+O `flasher_args.json` diz o deslocamento de cada arquivo (bootloader, tabela de partições, `ota_data_initial.bin` e
+`colmeia-luz.bin`). Depois da primeira gravação, as atualizações vêm pela rede.
+
 ### Primeira configuração
 
 1. Ligue a placa. Sem token, ela abre a rede **mono-colmeia-xxxx** (fim do MAC) com uma senha WPA2 de 8 letras
@@ -130,18 +168,16 @@ ele guarda a última cor), e a luz de fundo da tela vai a 30% (`COLMEIA_TELA_BRI
 
 ### Pinos da placa do protótipo (Waveshare ESP32-C6-LCD-1.47)
 
-Todos no Kconfig (menu "Colmeia luz"). **Conferir no esquema da Waveshare antes de ligar a fita**: a wiki da
-Waveshare não estava acessível na sessão que escreveu isto; os pinos da tela, do LED e do botão batem com a
-definição da placa no TinyGo (`board_waveshare-esp32c6-lcd-1.47.go`), que cita o esquema.
+Todos no Kconfig (menu "Colmeia luz"), conferidos na placa do protótipo.
 
 | Função | GPIO | Situação |
 | --- | --- | --- |
-| Tela MOSI / SCLK / CS / DC / RST / BL | 6 / 7 / 14 / 15 / 21 / 22 | conferido no TinyGo |
-| LED RGB da placa (WS2812) | 8 | conferido no TinyGo |
-| Botão BOOT | 9 | conferido no TinyGo |
+| Tela MOSI / SCLK / CS / DC / RST / BL | 6 / 7 / 14 / 15 / 21 / 22 | conferido na placa |
+| LED RGB da placa (WS2812) | 8 | conferido na placa |
+| Botão BOOT | 9 | conferido na placa |
 | Cartão SD (CS / MISO) | 4 / 5 | não usados (o SD divide o SPI da tela) |
-| **Saída 0, frente** | **2** | escolha deste repositório: GPIO do conector, conferir |
-| **Saída 1, trás** | **3** | escolha deste repositório: GPIO do conector, conferir |
+| **Saída 0, frente** | **2** | GPIO do conector, conferido na placa |
+| **Saída 1, trás** | **3** | GPIO do conector, conferido na placa |
 
 A tela é usada deitada (320 x 172, troca X/Y, espelho Y, deslocamento Y de 34, cores invertidas), com o USB-C à
 esquerda; a orientação foi conferida na placa (com espelho X saía de cabeça para baixo). A definição do TinyGo diz
@@ -169,7 +205,7 @@ gravação (bootloader, tabela de partições).
 
 A publicação no servidor da API **não é automática**. Passo manual: baixar `colmeia-luz.bin` e `colmeia-luz.json`
 do release, conferir o sha256 (`sha256sum colmeia-luz.bin`), copiá-los para onde a API serve o `/colmeia-luz.bin`
-público (como o instalador do agente de impressão) e só então atualizar na API a versão publicada, a mínima e o
+público e só então atualizar na API a versão publicada, a mínima e o
 sha256 que vão no `mapa`. Nessa ordem: a API não pode anunciar um `.bin` que ainda não está lá.
 
 ### Produção (sem assinatura)
@@ -187,20 +223,26 @@ Pela rede, a imagem só troca se o sha256 bater com o que a API manda no mapa, p
   `sdkconfig` antes, se já houver um de desenvolvimento).
 - A partição `nvs_keys` continua na tabela, sem uso, para a tabela não mudar se um dia a NVS cifrada voltar.
 
-## O que foi testado e o que não foi
+## O que foi testado
 
-- **Rodou e passou na sessão que escreveu isto:** os testes do host (`make -C firmware/testes`) e os do simulador
-  (`npm test`, inclusive contra o servidor falso por HTTP), o simulador de ponta a ponta contra o servidor falso, e a
-  conferência de codificação.
-- **Testado na placa do protótipo (Waveshare ESP32-C6-LCD-1.47), com o ESP-IDF v5.5.1:** o boot, a tela (pinos,
-  orientação, fontes, símbolo, luz de fundo por PWM), o LED da placa apagado (o primeiro bit do quadro saía longo e
-  o acendia; medido e corrigido), a rede e a página de configuração num iPhone (o portal cativo abre a página
-  sozinho), a conexão no Wi-Fi, o pareamento e o fluxo de eventos por HTTP contra o servidor falso.
-- **Ainda não testado em placa:** as fitas (os pinos das saídas, a cintilação com o Wi-Fi), a tela nos estados
-  conectado, sem conexão e atualizando conferida no olho, o portal cativo em Android, TLS com a API de verdade, OTA
-  e a volta à anterior. O alvo de menos de 300 ms entre a leitura e a luz ainda precisa ser medido.
+- **Na sessão, a cada mudança:** os testes do host (`make -C firmware/testes`) e os do simulador (`npm test`,
+  inclusive contra o servidor falso por HTTP), o simulador de ponta a ponta contra o servidor falso, e a conferência
+  de codificação.
+- **Na placa do protótipo (Waveshare ESP32-C6-LCD-1.47), com o ESP-IDF v5.5.1:** o boot, a tela em todos os estados,
+  o LED da placa apagado, a rede e a página de configuração (iPhone e Android), a conexão no Wi-Fi, o pareamento, o
+  fluxo de eventos com a API de verdade (TLS), as fitas nas duas saídas, a OTA com a volta à anterior e o tempo entre
+  a leitura e a luz.
 
 ## Licença
 
-Ainda não há: a licença é decisão pendente do dono do repositório. Até lá, nada aqui tem licença de uso concedida.
-(O cJSON em `firmware/testes/cjson/` é de terceiros, MIT, com a licença dele junto.)
+- **Firmware, simulador, scripts e documentação:** [MIT](LICENSE).
+- **Hardware** (`hardware/`: ligação, lista de peças, dimensionamento e montagem): [CERN-OHL-P-2.0](hardware/LICENSE),
+  a licença de hardware aberto permissiva do CERN.
+- **De terceiros, com a licença deles junto:** o cJSON em `firmware/testes/cjson/` (MIT,
+  [LICENSE](firmware/testes/cjson/LICENSE)) e as fontes Terminus embutidas em `firmware/components/tela/fonte.c`
+  (SIL Open Font License 1.1, [OFL-terminus.txt](firmware/components/tela/OFL-terminus.txt)).
+- **Marca:** as licenças acima cobrem o código e os documentos, não a marca. O nome mono.log e o símbolo dela
+  (desenhado na tela por `firmware/components/tela/tela.c`) não podem identificar outro produto nem uma versão
+  modificada sem autorização; quem distribuir uma versão modificada tira o símbolo da tela.
+
+Contribuições entram com as mesmas licenças.
