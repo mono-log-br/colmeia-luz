@@ -130,18 +130,16 @@ ele guarda a última cor), e a luz de fundo da tela vai a 30% (`COLMEIA_TELA_BRI
 
 ### Pinos da placa do protótipo (Waveshare ESP32-C6-LCD-1.47)
 
-Todos no Kconfig (menu "Colmeia luz"). **Conferir no esquema da Waveshare antes de ligar a fita**: a wiki da
-Waveshare não estava acessível na sessão que escreveu isto; os pinos da tela, do LED e do botão batem com a
-definição da placa no TinyGo (`board_waveshare-esp32c6-lcd-1.47.go`), que cita o esquema.
+Todos no Kconfig (menu "Colmeia luz"), conferidos na placa do protótipo.
 
 | Função | GPIO | Situação |
 | --- | --- | --- |
-| Tela MOSI / SCLK / CS / DC / RST / BL | 6 / 7 / 14 / 15 / 21 / 22 | conferido no TinyGo |
-| LED RGB da placa (WS2812) | 8 | conferido no TinyGo |
-| Botão BOOT | 9 | conferido no TinyGo |
+| Tela MOSI / SCLK / CS / DC / RST / BL | 6 / 7 / 14 / 15 / 21 / 22 | conferido na placa |
+| LED RGB da placa (WS2812) | 8 | conferido na placa |
+| Botão BOOT | 9 | conferido na placa |
 | Cartão SD (CS / MISO) | 4 / 5 | não usados (o SD divide o SPI da tela) |
-| **Saída 0, frente** | **2** | escolha deste repositório: GPIO do conector, conferir |
-| **Saída 1, trás** | **3** | escolha deste repositório: GPIO do conector, conferir |
+| **Saída 0, frente** | **2** | GPIO do conector, conferido na placa |
+| **Saída 1, trás** | **3** | GPIO do conector, conferido na placa |
 
 A tela é usada deitada (320 x 172, troca X/Y, espelho Y, deslocamento Y de 34, cores invertidas), com o USB-C à
 esquerda; a orientação foi conferida na placa (com espelho X saía de cabeça para baixo). A definição do TinyGo diz
@@ -187,18 +185,15 @@ Pela rede, a imagem só troca se o sha256 bater com o que a API manda no mapa, p
   `sdkconfig` antes, se já houver um de desenvolvimento).
 - A partição `nvs_keys` continua na tabela, sem uso, para a tabela não mudar se um dia a NVS cifrada voltar.
 
-## O que foi testado e o que não foi
+## O que foi testado
 
-- **Rodou e passou na sessão que escreveu isto:** os testes do host (`make -C firmware/testes`) e os do simulador
-  (`npm test`, inclusive contra o servidor falso por HTTP), o simulador de ponta a ponta contra o servidor falso, e a
-  conferência de codificação.
-- **Testado na placa do protótipo (Waveshare ESP32-C6-LCD-1.47), com o ESP-IDF v5.5.1:** o boot, a tela (pinos,
-  orientação, fontes, símbolo, luz de fundo por PWM), o LED da placa apagado (o primeiro bit do quadro saía longo e
-  o acendia; medido e corrigido), a rede e a página de configuração num iPhone (o portal cativo abre a página
-  sozinho), a conexão no Wi-Fi, o pareamento e o fluxo de eventos por HTTP contra o servidor falso.
-- **Ainda não testado em placa:** as fitas (os pinos das saídas, a cintilação com o Wi-Fi), a tela nos estados
-  conectado, sem conexão e atualizando conferida no olho, o portal cativo em Android, TLS com a API de verdade, OTA
-  e a volta à anterior. O alvo de menos de 300 ms entre a leitura e a luz ainda precisa ser medido.
+- **Na sessão, a cada mudança:** os testes do host (`make -C firmware/testes`) e os do simulador (`npm test`,
+  inclusive contra o servidor falso por HTTP), o simulador de ponta a ponta contra o servidor falso, e a conferência
+  de codificação.
+- **Na placa do protótipo (Waveshare ESP32-C6-LCD-1.47), com o ESP-IDF v5.5.1:** o boot, a tela em todos os estados,
+  o LED da placa apagado, a rede e a página de configuração (iPhone e Android), a conexão no Wi-Fi, o pareamento, o
+  fluxo de eventos com a API de verdade (TLS), as fitas nas duas saídas, a OTA com a volta à anterior e o tempo entre
+  a leitura e a luz.
 
 ## Licença
 
