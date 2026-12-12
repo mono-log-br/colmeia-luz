@@ -215,3 +215,44 @@ uint32_t luz_utf8_proximo(const char **texto)
     *texto += extra + 1;
     return c;
 }
+
+size_t luz_api_servidor(const char *api, char *saida, size_t capacidade)
+{
+    if (capacidade == 0) {
+        return 0;
+    }
+    const char *p = strstr(api, "://");
+    p = p != NULL ? p + 3 : api;
+    size_t n = 0;
+    while (p[n] != '\0' && p[n] != '/' && n + 1 < capacidade) {
+        saida[n] = p[n];
+        n++;
+    }
+    saida[n] = '\0';
+    return n;
+}
+
+static size_t sem_barras_do_fim(const char *texto)
+{
+    size_t n = strlen(texto);
+    while (n > 0 && texto[n - 1] == '/') {
+        n--;
+    }
+    return n;
+}
+
+bool luz_api_mesma(const char *a, const char *b)
+{
+    size_t na = sem_barras_do_fim(a);
+    if (na != sem_barras_do_fim(b)) {
+        return false;
+    }
+    for (size_t i = 0; i < na; i++) {
+        char ca = a[i] >= 'A' && a[i] <= 'Z' ? (char)(a[i] + 32) : a[i];
+        char cb = b[i] >= 'A' && b[i] <= 'Z' ? (char)(b[i] + 32) : b[i];
+        if (ca != cb) {
+            return false;
+        }
+    }
+    return true;
+}

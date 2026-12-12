@@ -90,7 +90,8 @@ static void enviar_escapado(httpd_req_t *req, const char *texto)
     "button{margin-top:1.5rem;width:100%%;padding:.8rem;font-size:1.1rem;background:#1f5fbf;color:#fff;" \
     "border:0;border-radius:.3rem}.erro{background:#fde8e8;border-left:4px solid #c00;padding:.6rem}" \
     ".ok{background:#e6f4ea;border-left:4px solid #1b7f3b;padding:.6rem}small{color:#555}" \
-    "details{margin-top:1rem}</style></head><body><h1>Luz da colmeia</h1>"
+    "details{margin-top:1rem}.servidor{background:#eef3fb;border-left:4px solid #1f5fbf;padding:.6rem}" \
+    ".aviso{background:#fff4e0;border-left:4px solid #c77700;padding:.6rem}</style></head><body><h1>Luz da colmeia</h1>"
 
 static void enviar_cabecalho(httpd_req_t *req, bool recarregar)
 {
@@ -124,6 +125,23 @@ static esp_err_t pagina_formulario(httpd_req_t *req, const char *erro)
         }
         httpd_resp_sendstr_chunk(req, ". Deixe o código em branco para só trocar o Wi-Fi.</p>");
     }
+    /* O servidor sempre à vista: a API fica gravada do último pareamento, e um aparelho que pareou com um servidor
+     * de teste voltaria a ele sem ninguém perceber. Fora do padrão, avisa e abre o Avançado. */
+    char servidor[LUZ_URL_MAX];
+    luz_api_servidor(portal.atual.api, servidor, sizeof(servidor));
+    bool padrao = luz_api_mesma(portal.atual.api, CONFIG_COLMEIA_API_PADRAO);
+    httpd_resp_sendstr_chunk(req, padrao ? "<p class=\"servidor\">Vai parear com <b>"
+                                         : "<p class=\"aviso\">Vai parear com <b>");
+    enviar_escapado(req, servidor);
+    if (padrao) {
+        httpd_resp_sendstr_chunk(req, "</b>.</p>");
+    } else {
+        char padrao_servidor[LUZ_URL_MAX];
+        luz_api_servidor(CONFIG_COLMEIA_API_PADRAO, padrao_servidor, sizeof(padrao_servidor));
+        httpd_resp_sendstr_chunk(req, "</b>, que não é o servidor padrão (");
+        enviar_escapado(req, padrao_servidor);
+        httpd_resp_sendstr_chunk(req, "). Para usar o padrão, troque o endereço em Avançado.</p>");
+    }
     httpd_resp_sendstr_chunk(req, "<form method=\"post\" action=\"/configurar\">"
                                   "<label for=\"ssid\">Wi-Fi do galpão</label><select id=\"ssid\" name=\"ssid\">");
     for (int i = 0; i < n_redes; i++) {
@@ -151,11 +169,14 @@ static esp_err_t pagina_formulario(httpd_req_t *req, const char *erro)
                                   "<label for=\"codigo\">Código de pareamento</label>"
                                   "<input id=\"codigo\" name=\"codigo\" maxlength=\"20\" placeholder=\"ABCD-2345\" "
                                   "autocapitalize=\"characters\" autocomplete=\"off\">"
-                                  "<small>Gerado no web, em Luzes da colmeia. Vale 15 minutos.</small>"
-                                  "<details><summary>Avançado</summary>"
-                                  "<label for=\"api\">Endereço da API</label><input id=\"api\" name=\"api\" value=\"");
+                                  "<small>Gerado no web, em Luzes da colmeia. Vale 15 minutos.</small>");
+    httpd_resp_sendstr_chunk(req, padrao ? "<details><summary>Avançado</summary>"
+                                         : "<details open><summary>Avançado</summary>");
+    httpd_resp_sendstr_chunk(req, "<label for=\"api\">Endereço da API</label><input id=\"api\" name=\"api\" value=\"");
     enviar_escapado(req, portal.atual.api);
-    httpd_resp_sendstr_chunk(req, "\"></details><button type=\"submit\">Conectar</button></form>"
+    httpd_resp_sendstr_chunk(req, "\"><small>Padrão: ");
+    enviar_escapado(req, CONFIG_COLMEIA_API_PADRAO);
+    httpd_resp_sendstr_chunk(req, "</small></details><button type=\"submit\">Conectar</button></form>"
                                   "<p><small>Versão ");
     enviar_escapado(req, pareamento_versao_texto());
     httpd_resp_sendstr_chunk(req, "</small></p></body></html>");
