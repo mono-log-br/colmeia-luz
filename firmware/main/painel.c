@@ -66,7 +66,7 @@ static void desenhar(void)
     quadro_modulo(modulo, sizeof(modulo));
     if (modulo[0] == '\0') {
         bool pareado = config->token[0] != '\0' && config->modulo[0] != '\0';
-        snprintf(modulo, sizeof(modulo), "%s", pareado ? config->modulo : "Sem módulo");
+        snprintf(modulo, sizeof(modulo), "%s", pareado ? config->modulo : "Sem colmeia");
     }
     /* Só o host da API, sem o https://. */
     const char *host = strstr(config->api, "://");
@@ -155,7 +155,7 @@ static void desenhar(void)
         l[n++] = (tela_linha_t) { "Todos os LEDs em vermelho, verde e azul.", 1, TELA_BRANCO };
         break;
     default:
-        /* A principal: se está funcionando (e o que falta, quando não está), em que servidor e em que módulo. */
+        /* A principal: se está funcionando (e o que falta, quando não está), em que servidor e em que colmeia. */
         if (e == LUZ_CX_CONECTADO) {
             l[n++] = (tela_linha_t) { "Conectado", 2, TELA_VERDE };
         } else if (e == LUZ_CX_CONFIGURACAO) {

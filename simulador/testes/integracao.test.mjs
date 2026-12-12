@@ -32,7 +32,7 @@ test('pareamento: código errado mostra o detail; certo, com ou sem hífen e em 
     const certo = await parear({ api, codigo: 'abcd2345' });
     assert.equal(certo.ok, true);
     assert.equal(certo.token, 'token-falso-de-teste');
-    assert.equal(certo.dsModulo, 'C1 / módulo 1');
+    assert.equal(certo.dsModulo, 'C1');
     assert.equal(falso.estatisticas.ultimoPareamento.nrVersao, 100);
     assert.equal(falso.estatisticas.ultimoPareamento.dsVersao, '0.1.0');
   });
