@@ -141,7 +141,9 @@ O `flasher_args.json` diz o deslocamento de cada arquivo (bootloader, tabela de 
 2. No celular, entre nessa rede: a página de configuração abre sozinha (portal cativo: o aparelho responde todo
    DNS com o próprio endereço e redireciona qualquer página para a dele). Se não abrir, abra **http://192.168.4.1**.
 3. Escolha o Wi-Fi do galpão (ou digite o nome), a senha e o código de pareamento gerado no web (tela Luzes da
-   colmeia, vale 15 minutos). Em "Avançado" fica o endereço da API (padrão `https://app.mono.log.br`).
+   colmeia, vale 15 minutos). O topo da página diz com que servidor ele vai parear. Em "Avançado" fica o endereço
+   da API (padrão `https://app.mono.log.br`); o aparelho guarda o do último pareamento, e um endereço fora do padrão
+   (um servidor de teste) aparece em laranja, com o "Avançado" já aberto.
 4. O aparelho conecta, pareia e reinicia; um erro (o `detail` da API, Wi-Fi errado) aparece na página.
 
 Para voltar ao modo de configuração: segure o **BOOT 5 s** com a placa já ligada (segurar o BOOT enquanto liga a

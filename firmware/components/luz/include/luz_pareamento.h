@@ -37,6 +37,13 @@ bool luz_form_campo(const char *corpo, const char *nome, char *saida, size_t cap
 /* Escapa &, <, >, " e ' para HTML. Devolve o tamanho escrito (corta se não couber, sem cortar uma entidade). */
 size_t luz_html_escapar(const char *texto, char *saida, size_t capacidade);
 
+/* O servidor de um endereço da API, para mostrar na página: "https://app.mono.log.br/" dá "app.mono.log.br",
+ * "http://192.168.0.5:5000" dá "192.168.0.5:5000" (sem o esquema e sem caminho). Devolve o tamanho escrito. */
+size_t luz_api_servidor(const char *api, char *saida, size_t capacidade);
+
+/* Os dois endereços são a mesma API, sem contar maiúsculas e as barras do fim. */
+bool luz_api_mesma(const char *a, const char *b);
+
 /* Lê o próximo caractere UTF-8 (para a fonte da tela). Avança *texto; devolve 0 no fim, '?' se inválido. */
 uint32_t luz_utf8_proximo(const char **texto);
 

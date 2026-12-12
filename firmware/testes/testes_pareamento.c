@@ -76,6 +76,22 @@ TESTE(escapar_html)
     CONFERIR_TEXTO("a", s); /* não corta a entidade */
 }
 
+TESTE(servidor_da_api)
+{
+    char s[32];
+    CONFERIR_INT(15, luz_api_servidor("https://app.mono.log.br/", s, sizeof(s)));
+    CONFERIR_TEXTO("app.mono.log.br", s);
+    luz_api_servidor("http://192.168.0.5:5000/api", s, sizeof(s));
+    CONFERIR_TEXTO("192.168.0.5:5000", s);
+    luz_api_servidor("app.mono.log.br", s, sizeof(s));
+    CONFERIR_TEXTO("app.mono.log.br", s); /* sem esquema, vale como veio */
+    luz_api_servidor("https://app.mono.log.br", s, 4);
+    CONFERIR_TEXTO("app", s); /* corta no que cabe */
+    CONFERIR(luz_api_mesma("https://app.mono.log.br", "HTTPS://App.Mono.Log.Br//"));
+    CONFERIR(!luz_api_mesma("https://app.mono.log.br", "http://192.168.0.5:5000"));
+    CONFERIR(!luz_api_mesma("https://app.mono.log.br", "http://app.mono.log.br"));
+}
+
 TESTE(utf8)
 {
     const char *t = "Aç€😀\xff";
@@ -94,5 +110,6 @@ void testes_pareamento(void)
     RODAR(mensagem_de_erro);
     RODAR(campos_do_formulario);
     RODAR(escapar_html);
+    RODAR(servidor_da_api);
     RODAR(utf8);
 }
