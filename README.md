@@ -46,12 +46,13 @@ firmware/                     ESP-IDF v5.5, alvo esp32c6
   components/
     luz/                      a lógica pura, sem IDF (compila no host): leitor SSE, mapa e quadro, desenho
                               (ritmos, tetos, sinais), conexão e cão de guarda, regra de atualização, versão,
-                              pareamento e formulário
+                              pareamento, formulário e pedidos do Bluetooth
     fita/                     as duas saídas de fita pelo RMT (codificador próprio, sem component manager)
     tela/                     ST7789 pelo esp_lcd, fontes 12x24 e 16x32 embutidas (Terminus, OFL), o símbolo da
-                              mono.log, LED RGB da placa
+                              mono.log, o QR (espressif/qrcode, do component manager), LED RGB da placa
     armazenamento/            Wi-Fi, endereço, token e senha da rede de configuração na NVS
-    wifi/                     conexão com o galpão e o modo de configuração (rede mono-colmeia-xxxx + página)
+    wifi/                     conexão com o galpão e o modo de configuração (rede mono-colmeia-xxxx + página, e
+                              Bluetooth pelo protocomm)
     pareamento/               POST /api/AparelhoLuz/pareamento
     fluxo/                    o cliente SSE (esp_http_client + TLS com o bundle de certificados)
     quadro/                   o estado da luz e o laço de desenho a ~50 Hz
@@ -146,6 +147,13 @@ O `flasher_args.json` diz o deslocamento de cada arquivo (bootloader, tabela de 
    (um servidor de teste) aparece em laranja, com o "Avançado" já aberto.
 4. O aparelho conecta, pareia e reinicia; um erro (o `detail` da API, Wi-Fi errado) aparece na página.
 
+**Por Bluetooth.** No mesmo modo de configuração, o aparelho aceita tudo isso por Bluetooth LE, sem trocar a rede do
+celular. É o caminho do coletor da mono.log; o contrato está no
+[PROTOCOLO.md](PROTOCOLO.md#configuração-por-bluetooth). O QR da tela traz o fim do nome do aparelho e a senha da rede
+de configuração, que é também a prova de posse da sessão cifrada. A página e o Bluetooth ficam ligados juntos, e vale
+o primeiro que pedir. Fora do modo de configuração o Bluetooth não liga. O `sdkconfig.defaults` é que o habilita: com
+um `sdkconfig` de antes dele, apague o arquivo e compile de novo.
+
 Para voltar ao modo de configuração: segure o **BOOT 5 s** com a placa já ligada (segurar o BOOT enquanto liga a
 placa a põe no modo de gravação do ROM, não no de configuração). Com o aparelho já pareado, a página aceita o código
 em branco para só trocar o Wi-Fi ou a API. Um 401 no fluxo (desconectado no web) apaga o token e volta ao modo de
@@ -175,7 +183,7 @@ da API não aparece (o fluxo segue conectado).
 Na saída 0: azul pulsando nos 3 primeiros LEDs = configuração; 4 bolinhas âmbar em maré pela fita de cima =
 conectando ou sem notícia há 70 s (antes do primeiro mapa, âmbar 1 s / 1 s nos 3 primeiros LEDs); a fita de cima inteira piscando verde por 1 s = acabou de conectar (não na reconexão de
 sempre, dentro da carência); ciano nos 3 primeiros = atualizando; apagado = conectado. A fita de cima sai do mapa (do LED 0 ao último trecho de cima que não
-é fita do meio) e fica guardada na NVS. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto: no modo de configuração, a rede e a
+é fita do meio) e fica guardada na NVS. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto: no modo de configuração, o QR do Bluetooth, a rede e a
 senha do aparelho e o endereço da página; nos outros estados, um título e até 5 linhas (o módulo, há quanto tempo
 chegou o último evento da API, a rede, o sinal do Wi-Fi e o IP), redesenhadas a cada 2 s. O sinal é ótimo a partir de
 -55 dBm, bom até -67, regular até -75 e fraco abaixo. Texto comprido quebra nas palavras. As fontes são a Terminus em
@@ -249,6 +257,9 @@ Pela rede, a imagem só troca se o sha256 bater com o que a API manda no mapa, p
   o LED da placa apagado, a rede e a página de configuração (iPhone e Android), a conexão no Wi-Fi, o pareamento, o
   fluxo de eventos com a API de verdade (TLS), as fitas nas duas saídas, a OTA com a volta à anterior e o tempo entre
   a leitura e a luz.
+- **A configuração por Bluetooth, na mesma placa, com um cliente de teste no PC:** a sessão cifrada, a senha errada
+  recusada, o QR lido na tela, a lista de redes, o código errado seguido do certo e o pareamento com a API de verdade, com o Wi-Fi já
+  gravado. A menor memória livre foi de 88 KB. Falta testar com um aparelho Android e mandando um Wi-Fi novo.
 
 ## Licença
 
@@ -257,7 +268,8 @@ Pela rede, a imagem só troca se o sha256 bater com o que a API manda no mapa, p
   a licença de hardware aberto permissiva do CERN.
 - **De terceiros, com a licença deles junto:** o cJSON em `firmware/testes/cjson/` (MIT,
   [LICENSE](firmware/testes/cjson/LICENSE)) e as fontes Terminus embutidas em `firmware/components/tela/fonte.c`
-  (SIL Open Font License 1.1, [OFL-terminus.txt](firmware/components/tela/OFL-terminus.txt)).
+  (SIL Open Font License 1.1, [OFL-terminus.txt](firmware/components/tela/OFL-terminus.txt)). O `espressif/qrcode` é baixado na compilação
+  (Apache 2.0).
 - **Marca:** as licenças acima cobrem o código e os documentos, não a marca. O nome mono.log e o símbolo dela
   (desenhado na tela por `firmware/components/tela/tela.c`) não podem identificar outro produto nem uma versão
   modificada sem autorização; quem distribuir uma versão modificada tira o símbolo da tela.

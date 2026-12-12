@@ -7,6 +7,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "luz_configurar.h"
 #include "luz_painel.h"
 #include "pareamento.h"
 #include "quadro.h"
@@ -29,7 +30,7 @@ static void desenhar(void)
     /* Cabem um título (34 px) e 5 linhas normais (26 px). Ao lado do símbolo (o título e as 2 primeiras linhas)
      * vão 18 letras normais ou 14 de título; abaixo dele, 26. O que passar quebra nas palavras e continua na linha
      * de baixo (tela_mostrar), empurrando as seguintes. */
-    char conecte[64];
+    char conecte[64], qr[32];
     char versao[24], rede[48], modulo[64], api[48], mensagem[64], sinal[40], ip[32], evento[40], ha[16];
     wifi_configuracao_info_t info;
     int rssi = 0;
@@ -75,6 +76,16 @@ static void desenhar(void)
     int n = 0;
     switch (e) {
     case LUZ_CX_CONFIGURACAO:
+        if (info.bluetooth && mensagem[0] == '\0' && luz_cfg_qr(info.rede, info.senha, qr, sizeof(qr)) > 0) {
+            /* Ao lado do QR cabem 6 linhas de 13 letras. A senha é a mesma na rede e no Bluetooth. */
+            l[n++] = (tela_linha_t) { "Leia o QR, ou", 1, TELA_BRANCO };
+            l[n++] = (tela_linha_t) { "no celular:", 1, TELA_BRANCO };
+            l[n++] = (tela_linha_t) { info.rede, 1, TELA_AMBAR };
+            l[n++] = (tela_linha_t) { info.senha, 1, TELA_AMBAR };
+            l[n++] = (tela_linha_t) { "192.168.4.1", 1, TELA_CINZA };
+            tela_mostrar_qr(l, n, qr);
+            return;
+        }
         snprintf(conecte, sizeof(conecte), "Conecte no Wi-Fi: %s", info.rede);
         /* A senha vai sozinha, na letra de título: é o que se copia letra por letra para o celular. */
         l[n++] = (tela_linha_t) { conecte, 1, TELA_BRANCO };

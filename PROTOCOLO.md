@@ -27,6 +27,46 @@ Content-Type: application/json
 
 O código é aceito com ou sem hífen, em minúsculas ou maiúsculas.
 
+## Configuração por Bluetooth
+
+No modo de configuração, além da página, o aparelho aceita por Bluetooth LE o Wi-Fi, o endereço da API e o código. É o
+caminho do coletor. O pareamento com a API é o mesmo de cima, e o token não passa por aqui. Fora desse modo o Bluetooth
+fica desligado.
+
+**O QR da tela** diz com quem falar: `LUZ:E3B4:ABCDEFGH`, o fim do nome do aparelho (`mono-colmeia-e3b4`) e a senha da
+rede de configuração. Os dois vêm em maiúsculas, para o QR ficar pequeno: quem lê os volta para minúsculas.
+
+**Conexão.** O aparelho se anuncia com o nome da rede de configuração e aceita uma conexão por vez. O serviço é
+`6d6f6e6f-ffff-4c75-8a7a-636f6c6d6569`, e os pontos são características dele: escreve-se o pedido e lê-se a resposta na
+mesma característica.
+
+| Ponto | Característica | O que é |
+| --- | --- | --- |
+| `prov-session` | `6d6fff51-ffff-4c75-8a7a-636f6c6d6569` | Abre a sessão cifrada |
+| `proto-ver` | `6d6fff52-ffff-4c75-8a7a-636f6c6d6569` | A versão, sem cifra: `{"prov":{"ver":"v1.1","sec_ver":1,"cap":[]},"mono":{"ver":1}}` |
+| `mono` | `6d6fff53-ffff-4c75-8a7a-636f6c6d6569` | Os pedidos abaixo, cifrados |
+
+A sessão é a **segurança 1** do `protocomm` do ESP-IDF (X25519 e AES-CTR), com a senha do QR como prova de posse. Com a
+senha errada, o aparelho derruba a conexão. É o que as bibliotecas de provisionamento da Espressif falam, mas o Wi-Fi vai pelo
+`mono`, não pelos pontos `prov-scan` e `prov-config` delas, que aqui não existem.
+
+**Os pedidos do `mono`**, em JSON, com até 512 bytes em cada sentido:
+
+| Pedido | Resposta |
+| --- | --- |
+| `{"op":"info"}` | `{"versao":"0.1.0","placa":"ESP32-C6-LCD-1.47","modulo":"C1 / módulo 1","ssid":"...","api":"https://app.mono.log.br"}`. `modulo` vem vazio sem pareamento. A senha do Wi-Fi nunca é devolvida |
+| `{"op":"redes"}` | `{"buscando":false,"redes":[{"ssid":"...","rssi":-52}]}`: as redes que o aparelho enxerga (só 2,4 GHz), da mais forte para a mais fraca, sem repetir, até onde couber |
+| `{"op":"redes","deNovo":true}` | O mesmo, depois de pedir outra busca: `buscando` vem `true` e a lista, vazia; pergunte de novo a cada segundo |
+| `{"op":"configurar","ssid":"...","senha":"...","api":"https://app.mono.log.br","codigo":"ABCD-2345"}` | Um estado |
+| `{"op":"estado"}` | Um estado |
+
+- **`configurar`:** sem `ssid`, fica o Wi-Fi que o aparelho já tem; sem `api`, a que ele já tem; sem `codigo`, só serve
+  a um aparelho já pareado, que guarda o token.
+- **Estado:** `{"estado":"parado|trabalhando|erro|pronto","mensagem":""}`. Depois do `configurar`, pergunte a cada
+  segundo até `erro` (a `mensagem` diz o motivo, e dá para mandar outro `configurar`) ou `pronto`. O aparelho só grava
+  no `pronto`, e reinicia uns 5 s depois, o que derruba a conexão.
+- Pedido que não é JSON, com `op` desconhecida ou com um campo comprido demais: estado `erro`.
+
 ## Fluxo de eventos
 
 ```

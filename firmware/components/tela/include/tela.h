@@ -28,5 +28,9 @@ esp_err_t tela_iniciar(void);
 /* Desenha as linhas de cima para baixo e limpa o resto. Sem tela (Kconfig), não faz nada. */
 void tela_mostrar(const tela_linha_t *linhas, int n);
 
+/* O mesmo, com um QR no lugar do símbolo, à direita. Só para texto curto (QR versão 1: até 20 letras maiúsculas e
+ * números); o que não couber sai sem QR. */
+void tela_mostrar_qr(const tela_linha_t *linhas, int n, const char *qr);
+
 /* O LED RGB da placa (WS2812 num GPIO só, escrito bit a bit: os dois canais RMT do C6 são das fitas). */
 void led_placa_cor(uint8_t r, uint8_t g, uint8_t b);

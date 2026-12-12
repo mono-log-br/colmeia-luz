@@ -7,6 +7,7 @@
 #include "armazenamento.h"
 #include "atualizacao.h"
 #include "driver/gpio.h"
+#include "esp_bt.h"
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_system.h"
@@ -83,6 +84,8 @@ void app_main(void)
         wifi_modo_configuracao(&config, painel_configuracao); /* não volta: grava e reinicia */
     }
 
+    /* Fora do modo de configuração não há Bluetooth: devolve a memória dele. */
+    esp_bt_mem_release(ESP_BT_MODE_BLE);
     wifi_conectar(config.ssid, config.senha_wifi);
     fluxo_resultado_t r = fluxo_executar(config.api, config.token);
     if (r == FLUXO_TOKEN_RECUSADO) {
