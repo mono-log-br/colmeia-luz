@@ -1,0 +1,6 @@
+*.kicad_prl
+*-backups/
+colmeia.net
+drc.json
+erc.rpt
+fp-info-cache

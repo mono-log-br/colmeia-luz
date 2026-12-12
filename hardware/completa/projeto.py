@@ -171,3 +171,6 @@ ceramico('C10', '10uF', '+3V3', 'Alimentação do módulo', G)
 
 # Bandeiras de alimentação (só no esquemático, para o ERC): redes que chegam por peça passiva.
 BANDEIRAS = ['FITA5V_0', 'FITA5V_1', 'FITA5V_2', 'FITA5V_3', 'VSYS', 'GND']
+
+PLACAS = [dict(pasta='', pecas=PECAS, bandeiras=BANDEIRAS, titulo='colmeia-luz, controladora completa', folha='A1',
+               largura=530)]

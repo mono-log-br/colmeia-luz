@@ -1,4 +1,4 @@
-"""Gera colmeia.kicad_sch a partir de projeto.py.
+"""Gera o esquemático (.kicad_sch) a partir da lista de peças de um projeto.py.
 
 Cada pino recebe um toco de fio e um rótulo global com o nome da rede; pino sem rede recebe a marca de "sem
 conexão". As peças ficam em linhas, uma por grupo.
@@ -7,15 +7,11 @@ import math
 import os
 import uuid
 
-import projeto
 import simbolos_kicad
 from sexpr import Sym, dump
 
-AQUI = os.path.dirname(os.path.abspath(__file__))
-SAIDA = os.path.join(AQUI, '..', 'colmeia.kicad_sch')
 PROJECT = 'colmeia'
 ROOT = str(uuid.uuid5(uuid.NAMESPACE_URL, 'colmeia-luz-placa-root'))
-simbolos_kicad.EXTRA_DIRS.append(os.path.join(AQUI, '..'))   # colmeia.kicad_sym
 _n = [0]
 
 
@@ -109,22 +105,27 @@ def altura(simbolo):
     return max(abs(v) for v in ys)
 
 
-def gerar():
+def gerar(pecas, bandeiras, pasta, titulo, folha='A1', largura_maxima=LARGURA):
+    """Grava pasta/colmeia.kicad_sch. Os símbolos próprios vêm de pasta/colmeia.kicad_sym."""
+    simbolos_kicad.EXTRA_DIRS[:] = [pasta]
+    simbolos_kicad._cache.clear()
+    itens.clear()
+    simbolos_usados.clear()
+    _n[0] = 0
     grupos = []
-    for p in projeto.PECAS:
+    for p in pecas:
         if not grupos or grupos[-1][0] != p['grupo']:
             grupos.append((p['grupo'], []))
         grupos[-1][1].append(p)
-    text('colmeia-luz, placa do controlador. Gerado por hardware/placa/gerador; edite projeto.py e gere de novo.',
-         20.32, 22.86, 3)
+    text(titulo + '. Gerado por hardware/gerador: edite projeto.py e gere de novo.', 20.32, 22.86, 3)
     grupos.append(('Bandeiras de alimentação (ERC)', [
         dict(ref='#FLG0%d' % (i + 1), simbolo='power:PWR_FLAG', valor='PWR_FLAG', footprint='', pinos={'1': rede})
-        for i, rede in enumerate(projeto.BANDEIRAS)]))
+        for i, rede in enumerate(bandeiras)]))
     # grupos lado a lado enquanto couberem na folha; a altura da linha é a do grupo mais alto
     linhas, largura_linha = [[]], 0
     for nome, pecas in grupos:
         largura = sum(passo(p['simbolo']) for p in pecas) + 25.4
-        if linhas[-1] and largura_linha + largura > LARGURA:
+        if linhas[-1] and largura_linha + largura > largura_maxima:
             linhas.append([])
             largura_linha = 0
         linhas[-1].append((nome, pecas, largura_linha))
@@ -142,16 +143,11 @@ def gerar():
                            round(y + meia, 2), extra)
                 x += passo(p['simbolo'])
         y = round(y + 2 * meia + 10.16, 2)
-    folha = [S('kicad_sch'), [S('version'), 20250114], [S('generator'), 'eeschema'],
-             [S('generator_version'), '9.0'], [S('uuid'), ROOT], [S('paper'), 'A1'],
-             [S('title_block'), [S('title'), 'colmeia-luz: controlador da colmeia'],
+    arvore = [S('kicad_sch'), [S('version'), 20250114], [S('generator'), 'eeschema'],
+             [S('generator_version'), '9.0'], [S('uuid'), ROOT], [S('paper'), folha],
+             [S('title_block'), [S('title'), titulo],
               [S('rev'), '1'], [S('company'), 'mono.log']],
              [S('lib_symbols')] + list(simbolos_usados.values())] + itens + [
         [S('sheet_instances'), [S('path'), '/', [S('page'), '1']]], [S('embedded_fonts'), S('no')]]
-    with open(SAIDA, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(dump(folha) + '\n')
-    print('ok: esquemático')
-
-
-if __name__ == '__main__':
-    gerar()
+    with open(os.path.join(pasta, 'colmeia.kicad_sch'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(dump(arvore) + '\n')

@@ -5,7 +5,7 @@
 	(uuid "6ab65984-57dc-5bb2-8bef-a8607eb1398b")
 	(paper "A1")
 	(title_block
-		(title "colmeia-luz: controlador da colmeia")
+		(title "colmeia-luz, controladora completa")
 		(rev "1")
 		(company "mono.log")
 	)
@@ -6118,7 +6118,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "colmeia-luz, placa do controlador. Gerado por hardware/placa/gerador; edite projeto.py e gere de novo."
+	(text "colmeia-luz, controladora completa. Gerado por hardware/gerador: edite projeto.py e gere de novo."
 		(exclude_from_sim no)
 		(at 20.32 22.86 0)
 		(effects

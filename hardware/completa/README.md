@@ -46,8 +46,8 @@ Fora da conta: fitas de LED, instalação, rede cabeada (cerca de R$ 270 a mais)
 
 ## Como gerar
 
-- `sh gerador/gerar.sh` (KiCad 10 e Python) refaz a biblioteca, o esquemático e o PDF, roda o ERC e confere cada
-  ligação. A lista de peças e ligações está só em [gerador/projeto.py](gerador/projeto.py); não edite o `.kicad_sch` à
+- `python -X utf8 gerador/gerar.py completa`, na pasta `hardware` (KiCad 10 e Python), refaz a biblioteca, o esquemático e o PDF, roda o ERC e confere cada
+  ligação. A lista de peças e ligações está só em [projeto.py](projeto.py); não edite o `.kicad_sch` à
   mão. A variável `KICAD` diz onde está o programa.
 - `cd modelo3d && npm install && sh montar.sh` (Node e Chrome) refaz o modelo 3D (`caixa-e-placa.html`, gira no
   navegador) e as imagens.
