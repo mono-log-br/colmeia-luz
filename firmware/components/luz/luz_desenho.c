@@ -209,6 +209,51 @@ static void teto_brilho(uint8_t *p, int brilho)
     }
 }
 
+/* Os tetos de brilho e de corrente sobre o que já está nos buffers. Devolve a corrente estimada (mA). */
+static uint32_t aplicar_tetos(const luz_limites_t *limites, luz_buffer_t *saidas, int n_saidas)
+{
+    int brilho = limites != NULL ? limites->brilho : -1;
+    uint64_t soma = 0; /* soma dos canais, 0..255 cada */
+    for (int s = 0; s < n_saidas; s++) {
+        for (uint32_t i = 0; i < (uint32_t)saidas[s].leds * 3; i += 3) {
+            uint8_t *p = &saidas[s].rgb[i];
+            teto_brilho(p, brilho);
+            soma += (uint64_t)p[0] + p[1] + p[2];
+        }
+    }
+
+    int ma = (limites != NULL && limites->ma_por_canal > 0) ? limites->ma_por_canal : 20;
+    /* corrente (mA) = soma * ma / 255 */
+    uint64_t corrente_x255 = soma * (uint64_t)ma;
+    if (limites != NULL && limites->corrente_ma >= 0) {
+        uint64_t teto_x255 = (uint64_t)limites->corrente_ma * 255u;
+        if (corrente_x255 > teto_x255) {
+            uint64_t nova = 0;
+            for (int s = 0; s < n_saidas; s++) {
+                for (uint32_t i = 0; i < (uint32_t)saidas[s].leds * 3; i++) {
+                    uint8_t *p = &saidas[s].rgb[i];
+                    *p = (uint8_t)((uint64_t)*p * teto_x255 / corrente_x255);
+                    nova += *p;
+                }
+            }
+            corrente_x255 = nova * (uint64_t)ma;
+        }
+    }
+    return (uint32_t)(corrente_x255 / 255u);
+}
+
+uint32_t luz_teste_desenhar(int64_t decorrido_ms, const luz_limites_t *limites, luz_buffer_t *saidas, int n_saidas)
+{
+    int canal = (int)(resto(decorrido_ms, 3 * LUZ_TESTE_COR_MS) / LUZ_TESTE_COR_MS); /* 0 = R, 1 = G, 2 = B */
+    for (int s = 0; s < n_saidas; s++) {
+        memset(saidas[s].rgb, 0, (size_t)saidas[s].leds * 3);
+        for (uint32_t i = 0; i < saidas[s].leds; i++) {
+            saidas[s].rgb[3 * i + (uint32_t)canal] = 0xFF;
+        }
+    }
+    return aplicar_tetos(limites, saidas, n_saidas);
+}
+
 uint32_t luz_desenhar(const luz_mapa_t *mapa, const luz_quadro_t *quadro, luz_sinal_t sinal, int64_t agora_ms,
                       const luz_limites_t *limites, luz_buffer_t *saidas, int n_saidas)
 {
@@ -259,32 +304,5 @@ uint32_t luz_desenhar(const luz_mapa_t *mapa, const luz_quadro_t *quadro, luz_si
         }
     }
 
-    int brilho = limites != NULL ? limites->brilho : -1;
-    uint64_t soma = 0; /* soma dos canais, 0..255 cada */
-    for (int s = 0; s < n_saidas; s++) {
-        for (uint32_t i = 0; i < (uint32_t)saidas[s].leds * 3; i += 3) {
-            uint8_t *p = &saidas[s].rgb[i];
-            teto_brilho(p, brilho);
-            soma += (uint64_t)p[0] + p[1] + p[2];
-        }
-    }
-
-    int ma = (limites != NULL && limites->ma_por_canal > 0) ? limites->ma_por_canal : 20;
-    /* corrente (mA) = soma * ma / 255 */
-    uint64_t corrente_x255 = soma * (uint64_t)ma;
-    if (limites != NULL && limites->corrente_ma >= 0) {
-        uint64_t teto_x255 = (uint64_t)limites->corrente_ma * 255u;
-        if (corrente_x255 > teto_x255) {
-            uint64_t nova = 0;
-            for (int s = 0; s < n_saidas; s++) {
-                for (uint32_t i = 0; i < (uint32_t)saidas[s].leds * 3; i++) {
-                    uint8_t *p = &saidas[s].rgb[i];
-                    *p = (uint8_t)((uint64_t)*p * teto_x255 / corrente_x255);
-                    nova += *p;
-                }
-            }
-            corrente_x255 = nova * (uint64_t)ma;
-        }
-    }
-    return (uint32_t)(corrente_x255 / 255u);
+    return aplicar_tetos(limites, saidas, n_saidas);
 }

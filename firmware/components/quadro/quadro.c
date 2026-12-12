@@ -36,8 +36,8 @@ static uint8_t pixels[FITA_SAIDAS][LEDS_MAX * 3];
 static uint16_t leds_enviar[FITA_SAIDAS] = { LEDS_MAX, LEDS_MAX };
 static uint16_t fita_cima; /* do último mapa, guardada na NVS: a maré do conectando já sai certa no boot */
 static quadro_ao_mudar_t ao_mudar;
-static bool demo;              /* a demo da bancada no lugar do quadro */
-static int64_t demo_inicio_ms;
+static quadro_modo_t modo;     /* a demo ou o teste das fitas no lugar do quadro */
+static int64_t modo_inicio_ms;
 static luz_quadro_t quadro_demo;
 
 static const luz_limites_t limites_firmware = {
@@ -164,20 +164,26 @@ void quadro_modulo(char *saida, size_t capacidade)
     xSemaphoreGive(trava);
 }
 
-bool quadro_demo_alternar(void)
+quadro_modo_t quadro_modo_proximo(void)
 {
+    static const char *const nomes[] = { "normal", "demo", "teste das fitas (vermelho, verde, azul)" };
     xSemaphoreTake(trava, portMAX_DELAY);
-    demo = !demo;
-    demo_inicio_ms = quadro_agora_ms();
-    bool ligada = demo, com_mapa = tem_mapa;
+    if (modo == QUADRO_MODO_NORMAL) {
+        modo = tem_mapa ? QUADRO_MODO_DEMO : QUADRO_MODO_TESTE;
+    } else {
+        modo = modo == QUADRO_MODO_DEMO ? QUADRO_MODO_TESTE : QUADRO_MODO_NORMAL;
+    }
+    modo_inicio_ms = quadro_agora_ms();
+    quadro_modo_t novo = modo;
     xSemaphoreGive(trava);
-    ESP_LOGI(TAG, "demo %s%s", ligada ? "ligada" : "desligada", ligada && !com_mapa ? " (sem mapa: nada acende)" : "");
-    return ligada;
+    ESP_LOGI(TAG, "modo: %s", nomes[novo]);
+    return novo;
 }
 
 static void tarefa_desenho(void *arg)
 {
     luz_cx_estado_t estado_anterior = (luz_cx_estado_t)-1;
+    bool testava = false;
     TickType_t proximo = xTaskGetTickCount();
     for (;;) {
         int64_t agora = quadro_agora_ms();
@@ -191,14 +197,20 @@ static void tarefa_desenho(void *arg)
             sinal = LUZ_SINAL_CONECTANDO;
         }
         luz_limites_t limites = luz_limites_efetivos(tem_mapa ? &mapa->limites : NULL, &limites_firmware);
+        /* O teste vai até o máximo do firmware, não até o mapa, para pegar também o LED que o mapa não conta. O
+         * primeiro quadro depois dele também: o WS2812 guarda a cor, e a sobra ficaria acesa. */
+        bool testa = modo == QUADRO_MODO_TESTE;
         for (int s = 0; s < FITA_SAIDAS; s++) {
             buffers[s].rgb = pixels[s];
-            buffers[s].leds = leds_enviar[s];
+            buffers[s].leds = testa || testava ? LEDS_MAX : leds_enviar[s];
             buffers[s].fita_cima = s == 0 ? fita_cima : 0;
         }
-        if (demo && tem_mapa) {
+        testava = testa;
+        if (testa) {
+            luz_teste_desenhar(agora - modo_inicio_ms, &limites, buffers, FITA_SAIDAS);
+        } else if (modo == QUADRO_MODO_DEMO && tem_mapa) {
             /* A demo não depende da conexão: só do último mapa. Tetos de brilho e corrente valem igual. */
-            luz_demo_quadro(mapa, agora - demo_inicio_ms, &quadro_demo);
+            luz_demo_quadro(mapa, agora - modo_inicio_ms, &quadro_demo);
             luz_desenhar(mapa, &quadro_demo, LUZ_SINAL_APAGADO, agora, &limites, buffers, FITA_SAIDAS);
         } else {
             luz_desenhar(pode ? mapa : NULL, (pode && tem_quadro) ? quadro : NULL, sinal, agora, &limites, buffers,

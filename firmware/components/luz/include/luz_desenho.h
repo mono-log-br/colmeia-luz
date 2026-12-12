@@ -69,6 +69,13 @@ void luz_sinal_cor(luz_sinal_t sinal, int64_t agora_ms, uint8_t rgb[3]);
 uint32_t luz_desenhar(const luz_mapa_t *mapa, const luz_quadro_t *quadro, luz_sinal_t sinal, int64_t agora_ms,
                       const luz_limites_t *limites, luz_buffer_t *saidas, int n_saidas);
 
+/* O teste das fitas (BOOT): todos os LEDs de todas as saídas na mesma cor pura, vermelho, verde e azul, uma por
+ * LUZ_TESTE_COR_MS, em laço. Não usa mapa: serve para conferir ligação e fita antes do pareamento. */
+#define LUZ_TESTE_COR_MS 1000
+
+/* Desenha o teste, decorrido_ms depois de ligar, com os mesmos tetos de luz_desenhar. Devolve a corrente (mA). */
+uint32_t luz_teste_desenhar(int64_t decorrido_ms, const luz_limites_t *limites, luz_buffer_t *saidas, int n_saidas);
+
 #ifdef __cplusplus
 }
 #endif

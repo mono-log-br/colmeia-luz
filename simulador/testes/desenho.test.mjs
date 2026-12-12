@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MARE, SINAL, desenhar, fitaCima, limitesEfetivos, marePosicao, ritmoAceso } from '../lib/desenho.mjs';
+import { MARE, SINAL, TESTE, desenhar, fitaCima, limitesEfetivos, marePosicao, ritmoAceso, testeDesenhar } from '../lib/desenho.mjs';
 import { lerMapa, lerQuadro } from '../lib/mapa.mjs';
 import { gerarMapa } from '../lib/mapa-falso.mjs';
 import { espera, regraAtualizacao, versaoCodigo } from '../lib/conexao.mjs';
@@ -126,4 +126,17 @@ test('regras de versão, espera e atualização', () => {
   assert.equal(regraAtualizacao(101, { atual: 102, minima: 101, url: '/x' }), 'quando-vazio');
   assert.equal(regraAtualizacao(102, { atual: 102, minima: 101, url: '/x' }), 'nada');
   assert.equal(regraAtualizacao(100, null), 'nada');
+});
+
+test('teste das fitas: todos os LEDs nas três cores puras, com os tetos', () => {
+  const em = (decorridoMs, limites = semTeto) => testeDesenhar({ decorridoMs, limites, leds: [33, 33] });
+  for (const [ms, cor] of [[0, [255, 0, 0]], [TESTE.corMs - 1, [255, 0, 0]], [TESTE.corMs, [0, 255, 0]], [2 * TESTE.corMs, [0, 0, 255]], [3 * TESTE.corMs, [255, 0, 0]]]) {
+    const { saidas, correnteMa } = em(ms);
+    assert.equal(correnteMa, 66 * 20);
+    for (const buf of saidas) for (let i = 0; i < 33; i++) assert.deepEqual([...buf.slice(i * 3, i * 3 + 3)], cor);
+  }
+  assert.equal(em(0, { ...semTeto, brilho: 60 }).saidas[0][0], 60);
+  const fraca = em(0, { brilho: 60, correnteMa: 100, maPorCanal: 20 });
+  assert.ok(fraca.correnteMa <= 100);
+  assert.deepEqual([fraca.saidas[0][0], fraca.saidas[1][32 * 3]], [19, 19]);
 });

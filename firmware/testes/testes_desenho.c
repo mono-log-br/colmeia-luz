@@ -254,6 +254,31 @@ TESTE(conectando_corre_na_fita_de_cima)
     CONFERIR_INT(0, conferir_acesos(px, 36, sinal, 1, 0x00FFFF));
 }
 
+TESTE(teste_das_fitas_acende_tudo_nas_tres_cores)
+{
+    const int todos[][2] = { { 0, 32 } };
+    const struct { int64_t ms; uint32_t cor; } casos[] = {
+        { 0, 0xFF0000 },
+        { LUZ_TESTE_COR_MS - 1, 0xFF0000 },
+        { LUZ_TESTE_COR_MS, 0x00FF00 },
+        { 2 * LUZ_TESTE_COR_MS, 0x0000FF },
+        { 3 * LUZ_TESTE_COR_MS, 0xFF0000 },
+    };
+    for (size_t i = 0; i < sizeof(casos) / sizeof(casos[0]); i++) {
+        /* 66 LEDs com um canal cheio de 20 mA */
+        CONFERIR_INT(66 * 20, luz_teste_desenhar(casos[i].ms, &sem_teto, saidas, 2));
+        CONFERIR_INT(0, conferir_acesos(px0, 33, todos, 1, casos[i].cor));
+        CONFERIR_INT(0, conferir_acesos(px1, 33, todos, 1, casos[i].cor));
+    }
+    /* Os tetos valem igual: o de brilho e, acima dele, o de corrente. */
+    const luz_limites_t brilho = { 60, 1000000, 20 }, corrente = { 60, 100, 20 };
+    luz_teste_desenhar(0, &brilho, saidas, 2);
+    CONFERIR_INT(0, conferir_acesos(px0, 33, todos, 1, 60u << 16));
+    CONFERIR(luz_teste_desenhar(0, &corrente, saidas, 2) <= 100);
+    CONFERIR_INT(19, px0[0]); /* 100 mA / (66 * 20 mA) * 255 */
+    CONFERIR_INT(19, px1[3 * 32]);
+}
+
 void testes_desenho(void)
 {
     RODAR(moldura_acende_cima_e_baixo_exatos);
@@ -270,4 +295,5 @@ void testes_desenho(void)
     RODAR(fita_cima_e_a_primeira_fita_da_saida_0);
     RODAR(mare_vai_e_volta_sem_se_atravessar);
     RODAR(conectando_corre_na_fita_de_cima);
+    RODAR(teste_das_fitas_acende_tudo_nas_tres_cores);
 }
