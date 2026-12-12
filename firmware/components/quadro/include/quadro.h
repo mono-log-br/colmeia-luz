@@ -49,5 +49,7 @@ typedef enum {
     QUADRO_MODO_TESTE,          /* todos os LEDs em vermelho, verde e azul (luz_teste_desenhar), sem usar o mapa */
 } quadro_modo_t;
 
-/* Passa ao modo seguinte: normal, demo, teste, normal. Sem mapa a demo não tem o que mostrar e é pulada. */
-quadro_modo_t quadro_modo_proximo(void);
+void quadro_modo_definir(quadro_modo_t modo);
+
+/* A demo só tem o que mostrar com um mapa. */
+bool quadro_tem_mapa(void);

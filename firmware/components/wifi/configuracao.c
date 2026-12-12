@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "configuracao.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_system.h"
@@ -45,6 +46,9 @@ static struct {
 #define MAX_REDES 20
 static wifi_ap_record_t redes[MAX_REDES];
 static uint16_t n_redes;
+static SemaphoreHandle_t trava_redes;
+static TaskHandle_t tarefa_das_redes;
+static volatile bool buscando_redes;
 
 static void mostrar(const char *mensagem)
 {
@@ -65,13 +69,62 @@ static void definir_fase(fase_t fase, const char *mensagem)
 static void buscar_redes(void)
 {
     wifi_scan_config_t config = { 0 };
-    if (esp_wifi_scan_start(&config, true) != ESP_OK) {
-        return;
-    }
     uint16_t n = MAX_REDES;
-    if (esp_wifi_scan_get_ap_records(&n, redes) == ESP_OK) {
+    xSemaphoreTake(trava_redes, portMAX_DELAY);
+    if (esp_wifi_scan_start(&config, true) == ESP_OK && esp_wifi_scan_get_ap_records(&n, redes) == ESP_OK) {
         n_redes = n;
     }
+    xSemaphoreGive(trava_redes);
+}
+
+/* A busca leva segundos e a tarefa do Bluetooth não pode esperar: para ele, busca aqui, uma vez ao entrar no modo e
+ * outra a cada pedido. */
+static void tarefa_redes(void *arg)
+{
+    for (;;) {
+        xSemaphoreTake(portal.trava, portMAX_DELAY);
+        bool trabalhando = portal.fase == TRABALHANDO;
+        xSemaphoreGive(portal.trava);
+        if (!trabalhando) {
+            buscar_redes();
+        }
+        buscando_redes = false;
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    }
+}
+
+int configuracao_redes(luz_cfg_rede_t *saida, int max, bool de_novo, bool *buscando)
+{
+    if (de_novo && tarefa_das_redes != NULL && !buscando_redes) {
+        buscando_redes = true;
+        xTaskNotifyGive(tarefa_das_redes);
+    }
+    *buscando = buscando_redes || xSemaphoreTake(trava_redes, 0) != pdTRUE;
+    if (*buscando) {
+        return 0;
+    }
+    int n = 0;
+    for (; n < n_redes && n < max; n++) {
+        snprintf(saida[n].ssid, sizeof(saida[n].ssid), "%.32s", (const char *)redes[n].ssid);
+        saida[n].rssi = redes[n].rssi;
+    }
+    xSemaphoreGive(trava_redes);
+    return n;
+}
+
+const armazenamento_config_t *configuracao_atual(void)
+{
+    return &portal.atual;
+}
+
+const char *configuracao_estado(char *mensagem, size_t capacidade)
+{
+    static const char *const nomes[] = { "parado", "trabalhando", "erro", "pronto" }; /* na ordem de fase_t */
+    xSemaphoreTake(portal.trava, portMAX_DELAY);
+    fase_t fase = portal.fase;
+    snprintf(mensagem, capacidade, "%s", portal.mensagem);
+    xSemaphoreGive(portal.trava);
+    return nomes[fase];
 }
 
 static void enviar_escapado(httpd_req_t *req, const char *texto)
@@ -144,6 +197,7 @@ static esp_err_t pagina_formulario(httpd_req_t *req, const char *erro)
     }
     httpd_resp_sendstr_chunk(req, "<form method=\"post\" action=\"/configurar\">"
                                   "<label for=\"ssid\">Wi-Fi do galpão</label><select id=\"ssid\" name=\"ssid\">");
+    xSemaphoreTake(trava_redes, portMAX_DELAY);
     for (int i = 0; i < n_redes; i++) {
         const char *nome = (const char *)redes[i].ssid;
         bool repetida = nome[0] == '\0';
@@ -161,6 +215,7 @@ static esp_err_t pagina_formulario(httpd_req_t *req, const char *erro)
         snprintf(sinal, sizeof(sinal), " (%d dBm)</option>", redes[i].rssi);
         httpd_resp_sendstr_chunk(req, sinal);
     }
+    xSemaphoreGive(trava_redes);
     httpd_resp_sendstr_chunk(req, "</select>"
                                   "<label for=\"outra\">Ou digite o nome da rede</label>"
                                   "<input id=\"outra\" name=\"outra\" maxlength=\"32\" autocomplete=\"off\">"
@@ -234,6 +289,7 @@ static void tarefa_trabalho(void *arg)
         snprintf(pedido->modulo, sizeof(pedido->modulo), "%s", portal.atual.modulo);
     }
 
+    ESP_LOGI(TAG, "menor memória livre até aqui: %u bytes", (unsigned)esp_get_minimum_free_heap_size());
     if (armazenamento_gravar(pedido) != ESP_OK) {
         definir_fase(ERRO, "Não foi possível gravar a configuração.");
         mostrar(NULL);
@@ -246,6 +302,50 @@ static void tarefa_trabalho(void *arg)
     mostrar("Pronto. Reiniciando...");
     vTaskDelay(pdMS_TO_TICKS(5000)); /* dá tempo de a página mostrar */
     esp_restart();
+}
+
+const char *configuracao_pedir(const char *ssid, const char *senha, const char *api, const char *codigo)
+{
+    /* A página e o Bluetooth podem pedir juntos: quem chega primeiro reserva a vez. */
+    xSemaphoreTake(portal.trava, portMAX_DELAY);
+    bool ocupado = portal.fase == TRABALHANDO || portal.fase == PRONTO;
+    if (!ocupado) {
+        portal.fase = TRABALHANDO;
+        portal.mensagem[0] = '\0';
+    }
+    xSemaphoreGive(portal.trava);
+    if (ocupado) {
+        return NULL;
+    }
+    armazenamento_config_t *p = &portal.pedido;
+    *p = portal.atual;
+    if (ssid[0] != '\0') {
+        snprintf(p->ssid, sizeof(p->ssid), "%s", ssid);
+        snprintf(p->senha_wifi, sizeof(p->senha_wifi), "%s", senha);
+    }
+    if (api[0] != '\0') {
+        snprintf(p->api, sizeof(p->api), "%s", api);
+        size_t t = strlen(p->api);
+        while (t > 0 && p->api[t - 1] == '/') {
+            p->api[--t] = '\0'; /* sem a barra do fim */
+        }
+    }
+    snprintf(portal.codigo, sizeof(portal.codigo), "%s", codigo);
+
+    const char *erro = NULL;
+    if (p->ssid[0] == '\0') {
+        erro = "Escolha ou digite a rede Wi-Fi.";
+    } else if (portal.codigo[0] == '\0' && portal.atual.token[0] == '\0') {
+        erro = "Digite o código de pareamento gerado no web.";
+    } else if (strncmp(p->api, "https://", 8) != 0 && strncmp(p->api, "http://", 7) != 0) {
+        erro = "O endereço da API começa com https://.";
+    } else if (xTaskCreate(tarefa_trabalho, "configurar", 8192, NULL, 5, NULL) != pdPASS) {
+        erro = "Sem memória. Tente de novo.";
+    }
+    if (erro != NULL) {
+        definir_fase(PARADO, NULL);
+    }
+    return erro;
 }
 
 static esp_err_t post_configurar(httpd_req_t *req)
@@ -267,45 +367,17 @@ static esp_err_t post_configurar(httpd_req_t *req)
     }
     corpo[lidos] = '\0';
 
-    xSemaphoreTake(portal.trava, portMAX_DELAY);
-    bool ocupado = portal.fase == TRABALHANDO || portal.fase == PRONTO;
-    xSemaphoreGive(portal.trava);
-    if (!ocupado) {
-        armazenamento_config_t *p = &portal.pedido;
-        *p = portal.atual;
-        char outra[33] = "";
-        luz_form_campo(corpo, "outra", outra, sizeof(outra));
-        if (outra[0] != '\0') {
-            snprintf(p->ssid, sizeof(p->ssid), "%s", outra);
-        } else if (!luz_form_campo(corpo, "ssid", p->ssid, sizeof(p->ssid))) {
-            p->ssid[0] = '\0';
-        }
-        luz_form_campo(corpo, "senha", p->senha_wifi, sizeof(p->senha_wifi));
-        char api[LUZ_URL_MAX];
-        if (luz_form_campo(corpo, "api", api, sizeof(api)) && api[0] != '\0') {
-            size_t t = strlen(api);
-            while (t > 0 && api[t - 1] == '/') {
-                api[--t] = '\0'; /* sem a barra do fim */
-            }
-            snprintf(p->api, sizeof(p->api), "%s", api);
-        }
-        luz_form_campo(corpo, "codigo", portal.codigo, sizeof(portal.codigo));
-
-        const char *erro = NULL;
-        if (p->ssid[0] == '\0') {
-            erro = "Escolha ou digite a rede Wi-Fi.";
-        } else if (portal.codigo[0] == '\0' && portal.atual.token[0] == '\0') {
-            erro = "Digite o código de pareamento gerado no web.";
-        } else if (strncmp(p->api, "https://", 8) != 0 && strncmp(p->api, "http://", 7) != 0) {
-            erro = "O endereço da API começa com https://.";
-        }
-        if (erro != NULL) {
-            return pagina_formulario(req, erro);
-        }
-        definir_fase(TRABALHANDO, NULL);
-        if (xTaskCreate(tarefa_trabalho, "configurar", 8192, NULL, 5, NULL) != pdPASS) {
-            definir_fase(ERRO, "Sem memória. Tente de novo.");
-        }
+    char ssid[33] = "", senha[65] = "", api[LUZ_URL_MAX] = "", codigo[32] = "";
+    luz_form_campo(corpo, "outra", ssid, sizeof(ssid));
+    if (ssid[0] == '\0') {
+        luz_form_campo(corpo, "ssid", ssid, sizeof(ssid));
+    }
+    luz_form_campo(corpo, "senha", senha, sizeof(senha));
+    luz_form_campo(corpo, "api", api, sizeof(api));
+    luz_form_campo(corpo, "codigo", codigo, sizeof(codigo));
+    const char *erro = configuracao_pedir(ssid, senha, api, codigo);
+    if (erro != NULL) {
+        return pagina_formulario(req, erro);
     }
     httpd_resp_set_status(req, "303 See Other");
     httpd_resp_set_hdr(req, "Location", "/resultado");
@@ -390,6 +462,7 @@ void wifi_modo_configuracao(const armazenamento_config_t *atual, wifi_ao_configu
     ESP_LOGW(TAG, "modo de configuração: rede %s, senha %s, página http://192.168.4.1", portal.info.rede,
              portal.info.senha);
 
+    trava_redes = xSemaphoreCreateMutex();
     ESP_ERROR_CHECK(wifi_preparar(true));
     wifi_reconectar_sozinho(false);
     wifi_config_t ap = { 0 };
@@ -417,6 +490,15 @@ void wifi_modo_configuracao(const armazenamento_config_t *atual, wifi_ao_configu
     }
     httpd_register_err_handler(servidor, HTTPD_404_NOT_FOUND, redirecionar_para_a_pagina);
     xTaskCreate(tarefa_dns, "dns", 3072, NULL, 4, NULL);
+    buscando_redes = true;
+    xTaskCreate(tarefa_redes, "redes", 3072, NULL, 3, &tarefa_das_redes);
+
+    /* Sem Bluetooth a página continua valendo. */
+    esp_err_t err = bluetooth_iniciar(portal.info.rede, portal.info.senha);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Bluetooth não ligou (%s): fica só a página", esp_err_to_name(err));
+    }
+    portal.info.bluetooth = err == ESP_OK;
     mostrar(NULL);
 
     for (;;) {

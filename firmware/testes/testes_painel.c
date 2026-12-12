@@ -85,8 +85,36 @@ TESTE(quebra_de_linha)
     CONFERIR_TEXTO("bc", r);
 }
 
+static void paginas(void)
+{
+    /* Configuração: QR, celular, aparelho, teste e volta; sem Bluetooth, começa e volta no celular. */
+    CONFERIR_INT(LUZ_PAGINA_QR, luz_painel_primeira(true, true));
+    CONFERIR_INT(LUZ_PAGINA_CELULAR, luz_painel_primeira(true, false));
+    CONFERIR_INT(LUZ_PAGINA_CELULAR, luz_painel_proxima(LUZ_PAGINA_QR, true, false));
+    CONFERIR_INT(LUZ_PAGINA_APARELHO_CFG, luz_painel_proxima(LUZ_PAGINA_CELULAR, true, false));
+    CONFERIR_INT(LUZ_PAGINA_TESTE_CFG, luz_painel_proxima(LUZ_PAGINA_APARELHO_CFG, true, false));
+    CONFERIR_INT(LUZ_PAGINA_QR, luz_painel_proxima(LUZ_PAGINA_TESTE_CFG, true, false));
+    CONFERIR_INT(LUZ_PAGINA_CELULAR, luz_painel_proxima(LUZ_PAGINA_TESTE_CFG, false, false));
+
+    /* Dia a dia: principal, rede, aparelho, demo (só com mapa), teste e volta. */
+    CONFERIR_INT(LUZ_PAGINA_PRINCIPAL, luz_painel_primeira(false, false));
+    CONFERIR_INT(LUZ_PAGINA_REDE, luz_painel_proxima(LUZ_PAGINA_PRINCIPAL, false, true));
+    CONFERIR_INT(LUZ_PAGINA_APARELHO, luz_painel_proxima(LUZ_PAGINA_REDE, false, true));
+    CONFERIR_INT(LUZ_PAGINA_DEMO, luz_painel_proxima(LUZ_PAGINA_APARELHO, false, true));
+    CONFERIR_INT(LUZ_PAGINA_TESTE, luz_painel_proxima(LUZ_PAGINA_APARELHO, false, false));
+    CONFERIR_INT(LUZ_PAGINA_TESTE, luz_painel_proxima(LUZ_PAGINA_DEMO, false, true));
+    CONFERIR_INT(LUZ_PAGINA_PRINCIPAL, luz_painel_proxima(LUZ_PAGINA_TESTE, false, true));
+
+    CONFERIR_INT(0, luz_painel_volta_sozinha(LUZ_PAGINA_REDE, LUZ_PAGINA_VOLTA_MS - 1));
+    CONFERIR_INT(1, luz_painel_volta_sozinha(LUZ_PAGINA_REDE, LUZ_PAGINA_VOLTA_MS));
+    CONFERIR_INT(1, luz_painel_volta_sozinha(LUZ_PAGINA_APARELHO, LUZ_PAGINA_VOLTA_MS));
+    CONFERIR_INT(0, luz_painel_volta_sozinha(LUZ_PAGINA_DEMO, 10 * LUZ_PAGINA_VOLTA_MS));
+    CONFERIR_INT(0, luz_painel_volta_sozinha(LUZ_PAGINA_CELULAR, 10 * LUZ_PAGINA_VOLTA_MS));
+}
+
 void testes_painel(void)
 {
+    RODAR(paginas);
     RODAR(quebra_de_linha);
     RODAR(qualidade_do_sinal);
     RODAR(texto_do_sinal);
