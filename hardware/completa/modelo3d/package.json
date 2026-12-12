@@ -1,0 +1,6 @@
+{
+  "name": "colmeia-controladora-modelo3d",
+  "private": true,
+  "scripts": { "montar": "sh montar.sh" },
+  "dependencies": { "esbuild": "^0.28.2", "three": "^0.187.0" }
+}

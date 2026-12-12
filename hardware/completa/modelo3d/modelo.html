@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controladora da colmeia: caixa e placa</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:#1d2125;background:#dfe2e6}
+#cena canvas{display:block}[hidden]{display:none!important}
+header{position:absolute;left:20px;top:16px;max-width:420px;pointer-events:none}h1{font-size:18px;margin:0 0 2px}header p{margin:0;color:#4c545c}
+nav{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:6px;background:#fff;padding:6px;border-radius:10px;box-shadow:0 2px 12px #0002}
+button{font:inherit;border:0;background:none;padding:8px 14px;border-radius:6px;cursor:pointer;color:inherit}button:hover{background:#eef0f2}button:focus-visible{outline:2px solid #1b6e46}
+button[aria-pressed=true]{background:#14532d;color:#fff}
+#pinos span{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#14532d;color:#fff;font-size:12px;font-weight:600;line-height:20px;text-align:center;border:1.5px solid #fff;pointer-events:none}
+#painel{position:absolute;right:16px;top:16px;background:#fffffff0;border-radius:10px;padding:12px 16px 12px 12px;box-shadow:0 2px 12px #0002}
+ol{margin:0;padding-left:26px}li::marker{font-weight:600;color:#14532d}
+</style></head><body>
+<div id="cena"></div><div id="pinos"></div>
+<header><h1>Controladora da colmeia</h1><p>Proposta de posições, sem trilhas. Caixa de 122 x 29 x 100 mm, placa de 115,7 x 98 mm. Arraste para girar.</p></header>
+<div id="painel"><ol id="legenda"></ol></div>
+<nav><button data-v="frente">Frente</button><button data-v="painel">Painel</button><button data-v="tras">Lado da tela</button><button data-v="fusiveis">Fusíveis</button><button data-v="conjunto">Com a fonte</button><button data-v="aberta">Aberta</button><button data-v="placa">Só a placa</button></nav>
+<script>/*CODIGO*/</script></body></html>
