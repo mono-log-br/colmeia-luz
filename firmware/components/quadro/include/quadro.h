@@ -42,6 +42,12 @@ int64_t quadro_ultimo_evento_ms(void);
 /* Nome do módulo no mapa atual (vazio sem mapa). */
 void quadro_modulo(char *saida, size_t capacidade);
 
-/* Liga ou desliga a demo da bancada (luz_demo.h): enquanto ligada, os nichos mostram a demo no lugar do quadro,
- * com o mapa atual (sem mapa, nada acende). Devolve se ficou ligada. */
-bool quadro_demo_alternar(void);
+/* O que as fitas mostram. Fora do normal, o fluxo segue conectado, mas o quadro da API não aparece. */
+typedef enum {
+    QUADRO_MODO_NORMAL = 0,
+    QUADRO_MODO_DEMO,           /* a demo da bancada (luz_demo.h), com o mapa atual */
+    QUADRO_MODO_TESTE,          /* todos os LEDs em vermelho, verde e azul (luz_teste_desenhar), sem usar o mapa */
+} quadro_modo_t;
+
+/* Passa ao modo seguinte: normal, demo, teste, normal. Sem mapa a demo não tem o que mostrar e é pulada. */
+quadro_modo_t quadro_modo_proximo(void);

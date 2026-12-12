@@ -149,9 +149,24 @@ placa a põe no modo de gravação do ROM, não no de configuração). Com o apa
 em branco para só trocar o Wi-Fi ou a API. Um 401 no fluxo (desconectado no web) apaga o token e volta ao modo de
 configuração sozinho.
 
-Demo: um **toque curto no BOOT** liga e desliga. Um nicho aceso corre na diagonal pela grade do mapa atual, quica
-nas bordas e troca de cor a cada batida; quando acerta um canto em cheio, a colmeia inteira acende por um passo.
-Enquanto ela roda, o quadro da API não aparece (o fluxo segue conectado); sem mapa, nada acende.
+Cada **toque curto no BOOT** passa ao modo seguinte das fitas: normal, demo, teste, normal. Fora do normal, o quadro
+da API não aparece (o fluxo segue conectado).
+
+- **Demo:** um nicho aceso corre na diagonal pela grade do mapa atual, quica nas bordas e troca de cor a cada batida;
+  quando acerta um canto em cheio, a colmeia inteira acende por um passo. Sem mapa, é pulada.
+- **Teste das fitas:** todos os LEDs das duas saídas em vermelho, verde e azul puros, 1 s cada. Não usa o mapa, então
+  serve antes do pareamento, com a placa ainda no modo de configuração: o primeiro toque já é ele. Vai até o máximo do
+  firmware (300 LEDs por saída) e respeita os tetos de brilho e de corrente, por isso fica fraco com um teto de corrente
+  baixo. O que procurar:
+
+| O que se vê | Onde procurar |
+| --- | --- |
+| Tudo apagado de um LED em diante | O fio de dados entre ele e o anterior, ou um dos dois queimado |
+| Uma saída inteira apagada | O dado dela (GPIO 2 na frente, 3 atrás), a entrada da fita (DIN, não DOUT) ou os 5 V |
+| Um LED sem uma das cores | Esse LED: o canal queimou |
+| As três cores na ordem errada em toda a fita | Fita de outra ordem de cor (não GRB) |
+| Cores piscando ou ao acaso | GND não comum entre a placa e a fonte, ou mau contato no dado |
+| Fica mais fraco ou puxa para o vermelho no fim da fita | Queda nos 5 V: alimente também pela outra ponta |
 
 ### Sinais
 
