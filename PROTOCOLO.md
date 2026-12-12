@@ -20,7 +20,8 @@ Content-Type: application/json
 { "dsCodigo": "ABCD-2345", "dsVersao": "0.1.0", "nrVersao": 100, "dsMac": "40:4C:CA:00:00:01", "dsPlaca": "ESP32-C6-LCD-1.47" }
 ```
 
-- `200`: `{ "token": "...", "dsCliente": "...", "dsGalpao": "...", "dsModulo": "C1 / módulo 1" }`. O aparelho grava o
+- `200`: `{ "token": "...", "dsCliente": "...", "dsGalpao": "...", "dsModulo": "C1" }`. `dsModulo` é o nome para mostrar, o da
+  colmeia: quem usa não vê módulos (o segundo módulo em diante de uma colmeia vem como "C1 (2)"). O aparelho grava o
   token na NVS e passa a abrir o fluxo.
 - `400` (ProblemDetails, `detail` com o motivo): código errado ou vencido. A página mostra o `detail`.
 - `429`: tentativas demais do mesmo IP. A página pede para esperar.
@@ -54,7 +55,7 @@ senha errada, o aparelho derruba a conexão. É o que as bibliotecas de provisio
 
 | Pedido | Resposta |
 | --- | --- |
-| `{"op":"info"}` | `{"versao":"0.1.0","placa":"ESP32-C6-LCD-1.47","modulo":"C1 / módulo 1","ssid":"...","api":"https://app.mono.log.br"}`. `modulo` vem vazio sem pareamento. A senha do Wi-Fi nunca é devolvida |
+| `{"op":"info"}` | `{"versao":"0.1.0","placa":"ESP32-C6-LCD-1.47","modulo":"C1","ssid":"...","api":"https://app.mono.log.br"}`. `modulo` vem vazio sem pareamento. A senha do Wi-Fi nunca é devolvida |
 | `{"op":"redes"}` | `{"buscando":false,"redes":[{"ssid":"...","rssi":-52}]}`: as redes que o aparelho enxerga (só 2,4 GHz), da mais forte para a mais fraca, sem repetir, até onde couber |
 | `{"op":"redes","deNovo":true}` | O mesmo, depois de pedir outra busca: `buscando` vem `true` e a lista, vazia; pergunte de novo a cada segundo |
 | `{"op":"configurar","ssid":"...","senha":"...","api":"https://app.mono.log.br","codigo":"ABCD-2345"}` | Um estado |
@@ -88,7 +89,7 @@ recebe tudo de novo. Os eventos:
 
 ```json
 {
-  "dsModulo": "C1 / módulo 1",
+  "dsModulo": "C1",
   "saidas": [ { "lado": "F", "leds": 270 }, { "lado": "T", "leds": 270 } ],
   "nichos": [
     { "c": "A1", "F": { "c": [1, 7], "b": [98, 104] }, "T": { "c": [1, 7], "b": [98, 104] } }
