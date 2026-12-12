@@ -148,15 +148,11 @@ static void desenhar(void)
     case LUZ_PAGINA_DEMO:
         l[n++] = (tela_linha_t) { "Demo", 2, TELA_AZUL };
         l[n++] = (tela_linha_t) { "Um dia ele acerta o canto.", 1, TELA_BRANCO };
-        l[n++] = (tela_linha_t) { "Os pedidos não acendem.", 1, TELA_BRANCO };
         break;
     case LUZ_PAGINA_TESTE:
     case LUZ_PAGINA_TESTE_CFG:
         l[n++] = (tela_linha_t) { "Testar fitas", 2, TELA_AZUL };
         l[n++] = (tela_linha_t) { "Todos os LEDs em vermelho, verde e azul.", 1, TELA_BRANCO };
-        if (p == LUZ_PAGINA_TESTE) {
-            l[n++] = (tela_linha_t) { "Os pedidos não acendem.", 1, TELA_BRANCO };
-        }
         break;
     default:
         /* A principal: se está funcionando (e o que falta, quando não está), em que servidor e em que módulo. */

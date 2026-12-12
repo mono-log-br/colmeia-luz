@@ -173,7 +173,7 @@ Fora dele, as páginas são outras:
 2. **Rede:** o Wi-Fi, o sinal, o IP e há quanto tempo o servidor respondeu.
 3. **Aparelho:** o fim do nome da placa, a versão e o módulo.
 4. **Demo** (só com um mapa) e 5. **Testar fitas:** rodam enquanto a página está aberta. Nelas o quadro da API não
-   aparece (o fluxo segue conectado), e a tela avisa.
+   aparece (o fluxo segue conectado).
 
 A Rede e o Aparelho voltam sozinhas para a principal depois de 1 minuto; a demo e o teste ficam até o próximo toque.
 
