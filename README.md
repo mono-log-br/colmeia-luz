@@ -100,8 +100,13 @@ A grade sai dos códigos do mapa (A1, B3...). Embaixo, os 3 LEDs do sinal e a li
 último evento, corrente estimada). `--sem-tela` troca o desenho por uma linha por evento. Com 401, apaga o token
 guardado e sai com código 2 (o aparelho voltaria ao modo de configuração).
 
-O servidor falso manda o mapa de 4 x 6 (5 fitas de 57 LEDs por lado, 3 de folga na ponta, ziguezague, trás
-espelhada) e passa pelos estados da tabela do protocolo a cada `--quadro-ms`. Opções: `--so-frente` (colmeia
+O servidor falso manda o mapa de 4 x 6 (5 fitas de 57 LEDs por lado, 3 de folga na ponta, ziguezague; a trás
+começa no mesmo canto, como na API) e passa pelos estados da tabela do protocolo a cada `--quadro-ms`. O tamanho do módulo muda com
+`--linhas`, `--colunas`, `--leds-por-nicho` e `--folga` (a bancada de 4 fitas de 36 LEDs por lado, sem folga, é
+`--linhas 3 --colunas 4 --leds-por-nicho 9 --folga 0`, mais `--so-frente` se só a frente estiver ligada; nicho do roteiro que não existe no módulo é
+ignorado pela placa). Em `http://localhost:5000/bancada` há uma página para escolher à mão o que acende (cor, lado,
+trecho e ritmo de cada estado, e o teto de brilho), que vai na hora para a placa: serve para estudar as cores na fita
+de verdade (rode com `--quadro-ms 0` para o roteiro não andar). Opções: `--so-frente` (colmeia
 encostada na parede: o que é de trás vai para a frente), `--desligado` (404), `--duracao-max-s N` (encerra a
 conexão, como a duração máxima da API), `--retry-ms N`, `--batimento-ms N`, e `--bin arquivo.bin --versao-atual N
 --versao-minima N` para publicar uma versão e servir o `.bin` (testar a atualização na placa). Também serve para a

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bancada da luz</title>
+<!-- Servida pelo servidor falso em /bancada: escolhe à mão o que acende, para estudar na fita de verdade a cor,
+     o trecho e o ritmo de cada estado. Os estados começam como no PROTOCOLO.md e ficam guardados no navegador. -->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #17191c; color: #ebe8e2; font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 28px; }
+  h1 { margin: 0; font-size: 30px; }
+  h2 { margin: 0 0 12px; font-size: 18px; }
+  p { margin: 0; color: #c9c6bf; }
+  section { background: #202327; border-radius: 10px; padding: 20px; }
+  button, select, input { font: inherit; color: inherit; }
+  button { min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #4a5056; background: #2a2e33; cursor: pointer; }
+  button:hover { background: #33383e; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #f2b766; outline-offset: 2px; }
+  select, input[type=text], input[type=number] { min-height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid #4a5056; background: #17191c; }
+  input[type=color] { width: 44px; height: 36px; padding: 2px; border: 1px solid #4a5056; border-radius: 6px; background: #17191c; }
+  .linha { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .situacao { font-size: 14px; color: #a8acb0; }
+  .estados { display: flex; flex-direction: column; gap: 10px; }
+  .estado { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 12px; border-radius: 8px; border: 2px solid transparent; background: #25292e; }
+  .estado.pincel { border-color: #f2b766; }
+  .estado .nome { font-weight: 600; display: flex; flex-direction: column; gap: 6px; }
+  .entradas { display: flex; flex-direction: column; gap: 8px; }
+  .entrada { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .entrada label { font-size: 13px; color: #a8acb0; }
+  .hex { width: 84px; font-family: ui-monospace, monospace; text-transform: uppercase; }
+  .grade { display: grid; gap: 8px; }
+  .nicho { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px dashed #5a6066; background: transparent; }
+  .nicho .codigo { font-family: ui-monospace, monospace; font-weight: 600; }
+  .nicho .rotulo { font-size: 13px; }
+  pre { margin: 0; font: 13px/1.6 ui-monospace, monospace; color: #d9d5cc; white-space: pre-wrap; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 150px; font: 13px/1.5 ui-monospace, monospace; background: #17191c; color: #d9d5cc; border: 1px solid #4a5056; border-radius: 6px; padding: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="linha" style="justify-content: space-between">
+    <div>
+      <h1>Bancada da luz</h1>
+      <p>Escolha um estado (o pincel) e clique nos nichos. Cada mudança vai na hora para a placa.</p>
+    </div>
+    <span class="situacao" id="situacao">carregando…</span>
+  </header>
+
+  <section>
+    <h2>Estados</h2>
+    <div class="estados" id="estados"></div>
+    <div class="linha" style="margin-top: 14px">
+      <button id="restaurar">Voltar às cores do protocolo</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="linha" style="justify-content: space-between; margin-bottom: 12px">
+      <h2 style="margin: 0">Módulo <span id="modulo"></span></h2>
+      <div class="linha">
+        <button id="pintarTodos">Pintar todos com o pincel</button>
+        <button id="apagar">Apagar tudo</button>
+        <button id="cenario">Voltar ao roteiro do servidor</button>
+      </div>
+    </div>
+    <div class="grade" id="grade"></div>
+  </section>
+
+  <section>
+    <h2>Teto de brilho</h2>
+    <div class="linha">
+      <label for="brilho">Maior canal (1 a 255)</label>
+      <input id="brilho" type="range" min="1" max="255" style="width: 320px">
+      <input id="brilhoNumero" type="number" min="1" max="255" style="width: 80px">
+      <button id="aplicarBrilho">Aplicar</button>
+      <span class="situacao">Muda o mapa: a placa apaga e acende de novo.</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>O quadro mandado</h2>
+    <pre id="quadro"></pre>
+  </section>
+
+  <section>
+    <h2>Tabela para o PROTOCOLO.md</h2>
+    <textarea id="tabela" readonly aria-label="Tabela dos estados em Markdown"></textarea>
+  </section>
+</main>
+<script>
+const PADRAO = [
+  { nome: 'Ponha aqui', entradas: [{ l: 'F', t: 'M', c: 'FFFFFF', r: 'F' }] },
+  { nome: 'Tire daqui', entradas: [{ l: 'F', t: 'M', c: 'FF8C00', r: 'P' }] },
+  { nome: 'Completo', entradas: [{ l: 'T', t: 'B', c: '00FF00', r: 'F' }] },
+  { nome: 'Retido', entradas: [{ l: 'F', t: 'B', c: 'FF0000', r: 'L' }, { l: 'T', t: 'B', c: 'FF0000', r: 'L' }] },
+];
+const RITMOS = { F: 'fixo', P: 'rápido', L: 'lento' };
+const TRECHOS = { M: 'moldura', B: 'baixo' };
+const LADOS = { F: 'F (leitura)', T: 'T (embalagem)' };
+const GUARDA = 'bancada-estados';
+
+let estados = carregar();
+let pincel = 0;
+let nichos = {}; // código -> índice do estado (ausente: livre)
+let codigos = [];
+let envio = null;
+
+function carregar() {
+  try {
+    const salvo = JSON.parse(localStorage.getItem(GUARDA));
+    if (Array.isArray(salvo) && salvo.length) return salvo;
+  } catch {}
+  return structuredClone(PADRAO);
+}
+
+function guardar() {
+  localStorage.setItem(GUARDA, JSON.stringify(estados));
+}
+
+function el(tag, props = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.includes('-')) e.setAttribute(k, v); else e[k] = v;
+  }
+  for (const f of filhos) e.append(f);
+  return e;
+}
+
+function opcoes(select, mapa, valor) {
+  for (const [v, rotulo] of Object.entries(mapa)) select.append(el('option', { value: v, textContent: rotulo, selected: v === valor }));
+  return select;
+}
+
+function desenharEstados() {
+  const raiz = document.getElementById('estados');
+  raiz.replaceChildren();
+  estados.forEach((estado, i) => {
+    const entradas = el('div', { className: 'entradas' });
+    estado.entradas.forEach((en, j) => {
+      const id = `e${i}-${j}`;
+      const cor = el('input', { type: 'color', value: '#' + en.c, id: id + 'c', title: 'Cor' });
+      const hex = el('input', { type: 'text', className: 'hex', value: en.c, maxLength: 6, 'aria-label': 'Cor em hexadecimal' });
+      const mudarCor = (v) => {
+        en.c = v.replace('#', '').toUpperCase();
+        cor.value = '#' + en.c;
+        hex.value = en.c;
+        mudou(false);
+      };
+      cor.addEventListener('input', () => mudarCor(cor.value));
+      hex.addEventListener('change', () => /^[0-9a-f]{6}$/i.test(hex.value) ? mudarCor(hex.value) : (hex.value = en.c));
+      const lado = opcoes(el('select', { 'aria-label': 'Lado' }), LADOS, en.l);
+      const trecho = opcoes(el('select', { 'aria-label': 'Trecho' }), TRECHOS, en.t);
+      const ritmo = opcoes(el('select', { 'aria-label': 'Ritmo' }), RITMOS, en.r);
+      lado.addEventListener('change', () => { en.l = lado.value; mudou(false); });
+      trecho.addEventListener('change', () => { en.t = trecho.value; mudou(false); });
+      ritmo.addEventListener('change', () => { en.r = ritmo.value; mudou(false); });
+      entradas.append(el('div', { className: 'entrada' }, cor, hex, lado, trecho, ritmo));
+    });
+    const escolher = el('button', { textContent: pincel === i ? 'Pincel' : 'Usar como pincel' });
+    escolher.addEventListener('click', () => { pincel = i; desenharEstados(); });
+    const caixa = el('div', { className: 'estado' + (pincel === i ? ' pincel' : '') },
+      el('div', { className: 'nome' }, el('span', { textContent: estado.nome }), el('span', { className: 'situacao', textContent: contar(i) })),
+      entradas, escolher);
+    raiz.append(caixa);
+  });
+}
+
+function contar(i) {
+  const n = Object.values(nichos).filter((e) => e === i).length;
+  return n ? `${n} nicho${n > 1 ? 's' : ''}` : '';
+}
+
+function desenharGrade() {
+  const linhas = [...new Set(codigos.map((c) => c.match(/^[A-Z]+/)[0]))];
+  const colunas = Math.max(...codigos.map((c) => Number(c.match(/\d+$/)[0])));
+  const grade = document.getElementById('grade');
+  grade.style.gridTemplateColumns = `repeat(${colunas}, minmax(0, 1fr))`;
+  grade.replaceChildren();
+  for (const letra of linhas) {
+    for (let c = 1; c <= colunas; c++) {
+      const codigo = letra + c;
+      if (!codigos.includes(codigo)) { grade.append(el('div')); continue; }
+      const e = nichos[codigo];
+      const estado = estados[e];
+      const botao = el('button', { className: 'nicho' },
+        el('span', { className: 'codigo', textContent: codigo }),
+        el('span', { className: 'rotulo', textContent: estado ? estado.nome : 'Livre' }));
+      if (estado) {
+        const c0 = estado.entradas[0].c;
+        botao.style.borderStyle = 'solid';
+        botao.style.borderColor = '#' + c0;
+        botao.querySelector('.rotulo').style.color = '#' + c0;
+      }
+      botao.setAttribute('aria-label', `Nicho ${codigo}: ${estado ? estado.nome : 'livre'}`);
+      botao.addEventListener('click', () => {
+        if (nichos[codigo] === pincel) delete nichos[codigo]; else nichos[codigo] = pincel;
+        mudou();
+      });
+      grade.append(botao);
+    }
+  }
+}
+
+function acesos() {
+  const lista = [];
+  for (const codigo of codigos) {
+    const estado = estados[nichos[codigo]];
+    if (!estado) continue;
+    for (const en of estado.entradas) lista.push({ n: codigo, l: en.l, t: en.t, c: en.c, r: en.r });
+  }
+  return lista;
+}
+
+function tabela() {
+  const celula = (estado, lado) => {
+    const en = estado.entradas.filter((x) => x.l === lado);
+    if (!en.length) return 'Apagado';
+    return en.map((x) => `\`${x.t}\` \`${x.c}\`, ${x.r === 'F' ? 'fixo' : '`' + x.r + '`'}`).join('; ');
+  };
+  return ['| Estado | Lado da leitura (`F`) | Lado da embalagem (`T`) |', '| --- | --- | --- |',
+    ...estados.map((e) => `| ${e.nome} | ${celula(e, 'F')} | ${celula(e, 'T')} |`)].join('\n');
+}
+
+function mudou(redesenharEstados = true) {
+  guardar();
+  if (redesenharEstados) desenharEstados();
+  desenharGrade();
+  const quadro = { acesos: acesos() };
+  document.getElementById('quadro').textContent = JSON.stringify(quadro.acesos, null, 1).replace(/\n\s*(?=[}"])/g, ' ').replace(/\n /g, '\n');
+  document.getElementById('tabela').value = tabela();
+  clearTimeout(envio);
+  envio = setTimeout(() => postar('/bancada/quadro', quadro), 120);
+}
+
+async function postar(caminho, corpo) {
+  try {
+    const r = await fetch(caminho, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+    const dados = await r.json();
+    situacao(r.ok ? `${dados.conexoes} placa${dados.conexoes === 1 ? '' : 's'} conectada${dados.conexoes === 1 ? '' : 's'}` : dados.detail);
+  } catch {
+    situacao('o servidor falso não respondeu');
+  }
+}
+
+function situacao(texto) {
+  document.getElementById('situacao').textContent = texto;
+}
+
+async function iniciar() {
+  const r = await fetch('/bancada/mapa');
+  const { mapa, soFrente, conexoes } = await r.json();
+  codigos = mapa.nichos.map((n) => n.c);
+  document.getElementById('modulo').textContent = `${mapa.dsModulo}${soFrente ? ' (só frente: o que é de T vai para F)' : ''}`;
+  const brilho = mapa.limites?.brilho ?? 255;
+  document.getElementById('brilho').value = brilho;
+  document.getElementById('brilhoNumero').value = brilho;
+  situacao(`${conexoes} placa${conexoes === 1 ? '' : 's'} conectada${conexoes === 1 ? '' : 's'}`);
+  // A página manda: ao abrir, a placa fica igual a ela (tudo livre).
+  mudou();
+}
+
+document.getElementById('restaurar').addEventListener('click', () => { estados = structuredClone(PADRAO); mudou(); });
+document.getElementById('pintarTodos').addEventListener('click', () => { for (const c of codigos) nichos[c] = pincel; mudou(); });
+document.getElementById('apagar').addEventListener('click', () => { nichos = {}; mudou(); });
+document.getElementById('cenario').addEventListener('click', () => { nichos = {}; desenharGrade(); desenharEstados(); postar('/bancada/cenario', {}); });
+const brilho = document.getElementById('brilho');
+const brilhoNumero = document.getElementById('brilhoNumero');
+brilho.addEventListener('input', () => { brilhoNumero.value = brilho.value; });
+brilhoNumero.addEventListener('input', () => { brilho.value = brilhoNumero.value; });
+document.getElementById('aplicarBrilho').addEventListener('click', () => postar('/bancada/brilho', { brilho: Number(brilhoNumero.value) }));
+iniciar();
+</script>
+</body>
+</html>

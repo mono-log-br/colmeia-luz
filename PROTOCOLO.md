@@ -53,7 +53,7 @@ recebe tudo de novo. Os eventos:
   "nichos": [
     { "c": "A1", "F": { "c": [1, 7], "b": [98, 104] }, "T": { "c": [1, 7], "b": [98, 104] } }
   ],
-  "limites": { "brilho": 160, "correnteMa": 8000, "maPorCanal": 20 },
+  "limites": { "brilho": 60, "correnteMa": 8000, "maPorCanal": 20 },
   "versao": { "atual": 100, "minima": 100, "url": "/colmeia-luz.bin", "sha256": "..." }
 }
 ```
@@ -149,8 +149,8 @@ mesmo tempo usam só o trecho de baixo (`B`).
 | RECEBENDO (falta peça) | Apagado | Apagado |
 | Ponha aqui (a última leitura, até a seguinte ou 30 s) | `M` branco `FFFFFF`, fixo | Apagado |
 | Tire daqui (desfazer) | `M` âmbar `FF8C00`, `P` | Apagado |
-| COMPLETO (leve para a mesa) | Apagado | `B` verde `00C853`, fixo |
-| RETIDO (falta no fim da onda, pedido cancelado) | `B` vermelho `D50000`, `L` | `B` vermelho `D50000`, `L` |
+| COMPLETO (leve para a mesa) | Apagado | `B` verde `00FF00`, fixo |
+| RETIDO (falta no fim da onda, pedido cancelado) | `B` vermelho `FF0000`, `L` | `B` vermelho `FF0000`, `L` |
 
 Sem fita atrás (colmeia encostada na parede), o que é do lado `T` vai para o `F`. Quem decide isso é a API, pelo mapa.
 
