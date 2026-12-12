@@ -137,7 +137,7 @@ O `flasher_args.json` diz o deslocamento de cada arquivo (bootloader, tabela de 
 ### Primeira configuração
 
 1. Ligue a placa. Sem token, ela abre a rede **mono-colmeia-xxxx** (fim do MAC) com uma senha WPA2 de 8 letras
-   minúsculas sorteada na primeira vez; o nome e a senha aparecem na tela da placa e no log serial. O sinal da fita
+   minúsculas sorteada na primeira vez. A senha aparece na tela da placa; o nome e a senha, no log serial. O sinal da fita
    é azul pulsando.
 2. No celular, entre nessa rede: a página de configuração abre sozinha (portal cativo: o aparelho responde todo
    DNS com o próprio endereço e redireciona qualquer página para a dele). Se não abrir, abra **http://192.168.4.1**.
@@ -183,8 +183,8 @@ da API não aparece (o fluxo segue conectado).
 Na saída 0: azul pulsando nos 3 primeiros LEDs = configuração; 4 bolinhas âmbar em maré pela fita de cima =
 conectando ou sem notícia há 70 s (antes do primeiro mapa, âmbar 1 s / 1 s nos 3 primeiros LEDs); a fita de cima inteira piscando verde por 1 s = acabou de conectar (não na reconexão de
 sempre, dentro da carência); ciano nos 3 primeiros = atualizando; apagado = conectado. A fita de cima sai do mapa (do LED 0 ao último trecho de cima que não
-é fita do meio) e fica guardada na NVS. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto: no modo de configuração, o QR do Bluetooth, a rede e a
-senha do aparelho e o endereço da página; nos outros estados, um título e até 5 linhas (o módulo, há quanto tempo
+é fita do meio) e fica guardada na NVS. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto: no modo de configuração, o QR para o coletor, o
+módulo em que o aparelho está (ou "Sem módulo" e o fim do nome dele) e a senha; nos outros estados, um título e até 5 linhas (o módulo, há quanto tempo
 chegou o último evento da API, a rede, o sinal do Wi-Fi e o IP), redesenhadas a cada 2 s. O sinal é ótimo a partir de
 -55 dBm, bom até -67, regular até -75 e fraco abaixo. Texto comprido quebra nas palavras. As fontes são a Terminus em
 negrito, 12x24 e 16x32 (`scripts/gerar-fonte.py` gera o `fonte.c` dos BDF dela; licença em

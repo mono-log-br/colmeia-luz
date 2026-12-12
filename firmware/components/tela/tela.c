@@ -40,13 +40,14 @@ static const char *TAG = "tela";
 #define LOGO_APAGADA 0x31A3 /* #ffd60a a 14% sobre a caixa */
 static const uint8_t logo_m[5] = { 0x11, 0x1B, 0x15, 0x11, 0x11 }; /* bit 4 = coluna da esquerda */
 
-/* O QR: preto no branco, com a margem branca de 4 módulos que o leitor pede, centrado na altura. */
+/* O QR: preto no branco, com a margem branca de 4 módulos que o leitor pede, encostado na esquerda e centrado
+ * na altura. O texto vai entre ele e o símbolo, e continua embaixo do símbolo. */
 #define QR_MODULOS 21
 #define QR_MARGEM 4
 #define QR_PASSO (ALTURA / (QR_MODULOS + 2 * QR_MARGEM))
 #define QR_LADO ((QR_MODULOS + 2 * QR_MARGEM) * QR_PASSO)
-#define QR_X (LARGURA - MARGEM - QR_LADO)
 #define QR_Y ((ALTURA - QR_LADO) / 2)
+#define QR_TEXTO_X (QR_LADO + 3)
 static uint32_t qr_linhas[QR_MODULOS]; /* bit x = módulo escuro */
 static char qr_texto[32];
 static bool qr_pronto; /* qr_linhas é o de qr_texto */
@@ -228,18 +229,17 @@ static void pintar_qr(int y0, int altura)
         for (int x = 0; x < QR_LADO; x++) {
             int mx = x / QR_PASSO - QR_MARGEM;
             bool escuro = mx >= 0 && my >= 0 && mx < QR_MODULOS && my < QR_MODULOS && (qr_linhas[my] >> mx & 1) != 0;
-            faixa[fy * LARGURA + QR_X + x] = escuro ? 0 : 0xFFFF;
+            faixa[fy * LARGURA + x] = escuro ? 0 : 0xFFFF;
         }
     }
 }
 
-/* O que fica à direita do texto: o símbolo ou o QR. */
-static void pintar_direita(int y0, int altura)
+/* O que fica ao lado do texto: o símbolo e, se houver, o QR. */
+static void pintar_lados(int y0, int altura)
 {
+    pintar_logo(y0, altura);
     if (com_qr) {
         pintar_qr(y0, altura);
-    } else {
-        pintar_logo(y0, altura);
     }
 }
 
@@ -266,7 +266,7 @@ static int desenhar_linha(const char *texto, size_t bytes, bool grande, uint16_t
     int altura = altura_letra + ESPACO;
     uint16_t frente = painel_cor(cor);
     memset(faixa, 0, LARGURA * altura * sizeof(uint16_t));
-    int x = MARGEM;
+    int x = com_qr ? QR_TEXTO_X : MARGEM;
     const char *p = texto, *fim = texto + bytes;
     while (p < fim) {
         uint32_t c = luz_utf8_proximo(&p);
@@ -284,17 +284,18 @@ static int desenhar_linha(const char *texto, size_t bytes, bool grande, uint16_t
         }
         x += largura;
     }
-    pintar_direita(y, altura);
+    pintar_lados(y, altura);
     enviar_faixa(y, altura);
     return altura;
 }
 
-/* Quantas letras cabem numa linha que começa em y: ao lado do símbolo, até ele; abaixo dele, a largura toda. O QR
- * toma a altura inteira. */
+/* Quantas letras cabem numa linha que começa em y: ao lado do símbolo, até ele; abaixo dele, a largura toda. Com
+ * o QR, o texto começa depois dele. */
 static int letras_na_linha(int y, bool grande)
 {
-    int fim = com_qr ? QR_X - MARGEM : y < MARGEM + LOGO ? LOGO_X - MARGEM : LARGURA - MARGEM;
-    return (fim - MARGEM) / (grande ? FONTE_GRANDE_LARGURA : FONTE_LARGURA);
+    int inicio = com_qr ? QR_TEXTO_X : MARGEM;
+    int fim = y < MARGEM + LOGO ? LOGO_X - (com_qr ? ESPACO : MARGEM) : LARGURA - MARGEM;
+    return (fim - inicio) / (grande ? FONTE_GRANDE_LARGURA : FONTE_LARGURA);
 }
 
 void tela_mostrar(const tela_linha_t *linhas, int n)
@@ -322,7 +323,7 @@ void tela_mostrar_qr(const tela_linha_t *linhas, int n, const char *qr)
     }
     com_qr = qr != NULL && qr_pronto;
     memset(faixa, 0, LARGURA * MARGEM * sizeof(uint16_t));
-    pintar_direita(0, MARGEM);
+    pintar_lados(0, MARGEM);
     enviar_faixa(0, MARGEM);
     int y = MARGEM;
     /* Linha comprida quebra nas palavras e continua embaixo; a que passa ao lado do símbolo é mais curta. */
@@ -330,6 +331,14 @@ void tela_mostrar_qr(const tela_linha_t *linhas, int n, const char *qr)
         bool grande = linhas[i].escala == 2;
         const char *texto = linhas[i].texto != NULL ? linhas[i].texto : "";
         do {
+            /* Com o QR a coluna é estreita: a linha que só encosta no fim do símbolo desce e ganha a largura toda. */
+            int vao = MARGEM + LOGO + ESPACO - y;
+            if (com_qr && vao > 0 && vao < FONTE_ALTURA / 2) {
+                memset(faixa, 0, LARGURA * vao * sizeof(uint16_t));
+                pintar_lados(y, vao);
+                enviar_faixa(y, vao);
+                y += vao;
+            }
             const char *resto;
             size_t bytes = luz_painel_quebrar(texto, letras_na_linha(y, grande), &resto);
             y += desenhar_linha(texto, bytes, grande, linhas[i].cor, y);
@@ -339,7 +348,7 @@ void tela_mostrar_qr(const tela_linha_t *linhas, int n, const char *qr)
     /* O resto: fundo e a parte de baixo do símbolo. */
     while (y < ALTURA) {
         memset(faixa, 0, LARGURA * FAIXA_MAX * sizeof(uint16_t));
-        pintar_direita(y, FAIXA_MAX);
+        pintar_lados(y, FAIXA_MAX);
         enviar_faixa(y, FAIXA_MAX);
         y += FAIXA_MAX;
     }
