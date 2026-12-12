@@ -147,15 +147,15 @@ static void desenhar(void)
         break;
     case LUZ_PAGINA_DEMO:
         l[n++] = (tela_linha_t) { "Demo", 2, TELA_AZUL };
-        l[n++] = (tela_linha_t) { "Como o logo do DVD: vai bater no canto?", 1, TELA_BRANCO };
-        l[n++] = (tela_linha_t) { "Os pedidos não acendem.", 1, TELA_AMBAR };
+        l[n++] = (tela_linha_t) { "Um dia ele acerta o canto.", 1, TELA_BRANCO };
+        l[n++] = (tela_linha_t) { "Os pedidos não acendem.", 1, TELA_BRANCO };
         break;
     case LUZ_PAGINA_TESTE:
     case LUZ_PAGINA_TESTE_CFG:
         l[n++] = (tela_linha_t) { "Testar fitas", 2, TELA_AZUL };
         l[n++] = (tela_linha_t) { "Todos os LEDs em vermelho, verde e azul.", 1, TELA_BRANCO };
         if (p == LUZ_PAGINA_TESTE) {
-            l[n++] = (tela_linha_t) { "Os pedidos não acendem.", 1, TELA_AMBAR };
+            l[n++] = (tela_linha_t) { "Os pedidos não acendem.", 1, TELA_BRANCO };
         }
         break;
     default:
