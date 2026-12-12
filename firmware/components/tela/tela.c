@@ -27,13 +27,13 @@ static const char *TAG = "tela";
 #define ALTURA CONFIG_COLMEIA_TELA_ALTURA
 #define ESPACO 2 /* entre as linhas */
 #define FAIXA_MAX (FONTE_GRANDE_ALTURA + ESPACO) /* uma linha de texto grande e o espaço depois dela */
-#define MARGEM 4
+#define MARGEM 8
 
-/* O símbolo da mono.log (design/marca/simbolo.svg) no canto de cima, à direita, com metade da altura da tela: a
+/* O símbolo da mono.log (design/marca/simbolo.svg) no canto de cima, à direita, com quase metade da altura da tela: a
  * caixa escura de cantos redondos com a grade 5 x 5 de casas, as acesas formando o M e as outras em amarelo a 14%
  * sobre a caixa. Desenhado das medidas do SVG (em milésimos da unidade do viewBox de 40), pixel a pixel, sem imagem
  * guardada. */
-#define LOGO ((ALTURA - 2 * MARGEM) / 2)
+#define LOGO 82
 #define LOGO_X (LARGURA - MARGEM - LOGO)
 #define LOGO_CAIXA 0x10C4  /* #141a22 */
 #define LOGO_ACESA 0xFEA1  /* #ffd60a */
@@ -48,7 +48,7 @@ static const uint8_t logo_m[5] = { 0x11, 0x1B, 0x15, 0x11, 0x11 }; /* bit 4 = co
 #define QR_LADO (QR_MODULOS * QR_PASSO)
 #define QR_BORDA ((ALTURA - QR_LADO) / 2)
 #define QR_TEXTO_X (2 * QR_BORDA + QR_LADO)
-#define QR_TEXTO_PE 5 /* as linhas vazias embaixo da letra, na fonte normal */
+#define TEXTO_PE 5 /* as linhas vazias embaixo da letra */
 static uint32_t qr_linhas[QR_MODULOS]; /* bit x = módulo escuro */
 static char qr_texto[32];
 static bool qr_pronto; /* qr_linhas é o de qr_texto */
@@ -265,6 +265,8 @@ static void guardar_qr(esp_qrcode_handle_t qr)
     qr_pronto = true;
 }
 
+static void mostrar(const tela_linha_t *linhas, int n, int pe, const char *qr);
+
 /* Uma linha da tela (o texto já quebrado: bytes de texto) e o espaço depois dela, com a parte do símbolo ao lado.
  * A normal usa a fonte 12x24 e a grande a 16x32, cada uma desenhada no seu tamanho. */
 static int desenhar_linha(const char *texto, size_t bytes, bool grande, uint16_t cor, int y)
@@ -314,10 +316,10 @@ static int letras_na_linha(int y, bool grande)
     return (fim - inicio) / (grande ? FONTE_GRANDE_LARGURA : FONTE_LARGURA);
 }
 
-/* Com o QR, onde o texto começa para terminar rente ao pé dele. */
+/* Onde começam as linhas do pé da tela, para terminarem na margem de baixo (com o QR, rente ao pé dele). */
 static int inicio_do_texto(const tela_linha_t *linhas, int n)
 {
-    int abaixo = QR_BORDA + LOGO + MARGEM, altura = -ESPACO;
+    int abaixo = 2 * MARGEM + LOGO, altura = -ESPACO;
     for (int i = 0; i < n; i++) {
         bool grande = linhas[i].escala == 2;
         const char *texto = linhas[i].texto != NULL ? linhas[i].texto : "";
@@ -328,16 +330,26 @@ static int inicio_do_texto(const tela_linha_t *linhas, int n)
             texto = resto;
         } while (*texto != '\0');
     }
-    int y = QR_BORDA + QR_LADO + QR_TEXTO_PE - altura;
+    int y = (com_qr ? QR_BORDA + QR_LADO : ALTURA - MARGEM) + TEXTO_PE - altura;
     return y > abaixo ? y : abaixo;
 }
 
 void tela_mostrar(const tela_linha_t *linhas, int n)
 {
-    tela_mostrar_qr(linhas, n, NULL);
+    mostrar(linhas, n, 0, NULL);
+}
+
+void tela_mostrar_pe(const tela_linha_t *linhas, int n, int pe)
+{
+    mostrar(linhas, n, pe, NULL);
 }
 
 void tela_mostrar_qr(const tela_linha_t *linhas, int n, const char *qr)
+{
+    mostrar(linhas, n, n, qr);
+}
+
+static void mostrar(const tela_linha_t *linhas, int n, int pe, const char *qr)
 {
     if (painel == NULL) {
         return;
@@ -360,16 +372,18 @@ void tela_mostrar_qr(const tela_linha_t *linhas, int n, const char *qr)
     pintar_lados(0, MARGEM);
     enviar_faixa(0, MARGEM);
     int y = MARGEM;
-    int inicio = com_qr ? inicio_do_texto(linhas, n) : y;
-    while (y < inicio) {
-        int altura = inicio - y < FAIXA_MAX ? inicio - y : FAIXA_MAX;
-        memset(faixa, fundo(), LARGURA * altura * sizeof(uint16_t));
-        pintar_lados(y, altura);
-        enviar_faixa(y, altura);
-        y += altura;
-    }
     /* Linha comprida quebra nas palavras e continua embaixo; a que passa ao lado do símbolo é mais curta. */
     for (int i = 0; i < n && y < ALTURA; i++) {
+        if (i == n - pe) {
+            int inicio = inicio_do_texto(&linhas[i], pe);
+            while (y < inicio) {
+                int altura = inicio - y < FAIXA_MAX ? inicio - y : FAIXA_MAX;
+                memset(faixa, fundo(), LARGURA * altura * sizeof(uint16_t));
+                pintar_lados(y, altura);
+                enviar_faixa(y, altura);
+                y += altura;
+            }
+        }
         bool grande = linhas[i].escala == 2;
         const char *texto = linhas[i].texto != NULL ? linhas[i].texto : "";
         do {
@@ -390,6 +404,10 @@ void tela_mostrar_qr(const tela_linha_t *linhas, int n, const char *qr)
 }
 
 #else /* sem tela */
+
+void tela_mostrar_pe(const tela_linha_t *linhas, int n, int pe)
+{
+}
 
 esp_err_t tela_iniciar(void)
 {

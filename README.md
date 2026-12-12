@@ -166,8 +166,15 @@ No modo de configuração, cada **toque curto no BOOT** passa à página seguint
 3. **Aparelho:** o fim do nome da placa, a versão, o módulo em que ela está, o Wi-Fi e o servidor gravados.
 4. **Testar fitas:** o teste das fitas (abaixo), que roda enquanto a página está aberta.
 
-Fora dele, cada **toque curto no BOOT** passa ao modo seguinte das fitas: normal, demo, teste, normal. Fora do
-normal, o quadro da API não aparece (o fluxo segue conectado).
+Fora dele, as páginas são outras:
+
+1. **Principal:** o estado (Conectado, Conectando, Sem conexão), o que falta (o Wi-Fi ou o servidor) e o módulo.
+2. **Rede:** o Wi-Fi, o sinal, o IP, o servidor e há quanto tempo ele respondeu.
+3. **Aparelho:** o fim do nome da placa, a versão e o módulo.
+4. **Demo** (só com um mapa) e 5. **Testar fitas:** rodam enquanto a página está aberta. Nelas o quadro da API não
+   aparece (o fluxo segue conectado), e a tela avisa.
+
+A Rede e o Aparelho voltam sozinhas para a principal depois de 1 minuto; a demo e o teste ficam até o próximo toque.
 
 - **Demo:** um nicho aceso corre na diagonal pela grade do mapa atual, quica nas bordas e troca de cor a cada batida;
   quando acerta um canto em cheio, a colmeia inteira acende por um passo. Sem mapa, é pulada.
@@ -190,9 +197,8 @@ normal, o quadro da API não aparece (o fluxo segue conectado).
 Na saída 0: azul pulsando nos 3 primeiros LEDs = configuração; 4 bolinhas âmbar em maré pela fita de cima =
 conectando ou sem notícia há 70 s (antes do primeiro mapa, âmbar 1 s / 1 s nos 3 primeiros LEDs); a fita de cima inteira piscando verde por 1 s = acabou de conectar (não na reconexão de
 sempre, dentro da carência); ciano nos 3 primeiros = atualizando; apagado = conectado. A fita de cima sai do mapa (do LED 0 ao último trecho de cima que não
-é fita do meio) e fica guardada na NVS. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto: no modo de configuração, as páginas da
-[primeira configuração](#primeira-configuração); nos outros estados, um título e até 5 linhas (o módulo, há quanto tempo
-chegou o último evento da API, a rede, o sinal do Wi-Fi e o IP), redesenhadas a cada 2 s. O sinal é ótimo a partir de
+é fita do meio) e fica guardada na NVS. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto, nas
+páginas da [primeira configuração](#primeira-configuração), redesenhadas a cada 2 s. O sinal é ótimo a partir de
 -55 dBm, bom até -67, regular até -75 e fraco abaixo. Texto comprido quebra nas palavras. As fontes são a Terminus em
 negrito, 12x24 e 16x32 (`scripts/gerar-fonte.py` gera o `fonte.c` dos BDF dela; licença em
 `firmware/components/tela/OFL-terminus.txt`). O LED RGB da placa fica apagado (o firmware o apaga no boot, porque

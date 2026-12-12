@@ -28,6 +28,9 @@ esp_err_t tela_iniciar(void);
 /* Desenha as linhas de cima para baixo e limpa o resto. Sem tela (Kconfig), não faz nada. */
 void tela_mostrar(const tela_linha_t *linhas, int n);
 
+/* O mesmo, com as últimas pe linhas no pé da tela, embaixo do símbolo. */
+void tela_mostrar_pe(const tela_linha_t *linhas, int n, int pe);
+
 /* Um QR à esquerda e as linhas embaixo do símbolo, rente ao pé do QR e à direita (2 de 11 letras), em preto no fundo branco: a cor da linha não vale. Só para texto curto (QR versão 1: até 20 letras maiúsculas e
  * números); o que não couber sai sem QR. */
 void tela_mostrar_qr(const tela_linha_t *linhas, int n, const char *qr);

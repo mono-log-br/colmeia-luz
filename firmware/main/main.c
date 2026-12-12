@@ -30,8 +30,8 @@ static RTC_NOINIT_ATTR uint32_t pedido_configuracao;
 #define BOTAO_SEGURAR_MS 5000
 #define BOTAO_TOQUE_MS 100
 
-/* BOOT segurado 5 s (logo depois de ligar, ou a qualquer momento): modo de configuração. Toque curto: no modo de
- * configuração, a página seguinte da tela; fora dele, o modo seguinte das fitas (normal, demo, teste das cores).
+/* BOOT segurado 5 s (logo depois de ligar, ou a qualquer momento): modo de configuração. Toque curto: a página
+ * seguinte da tela (a demo e o teste das fitas são páginas).
  * Segurar o BOOT enquanto liga a placa a põe no modo de gravação do ROM: aperte depois de ligar.
  * arg: se a placa reiniciou pelo botão. O dedo ainda está nele, e esse resto de aperto não vale. */
 static void tarefa_botao(void *arg)
@@ -57,9 +57,7 @@ static void tarefa_botao(void *arg)
             }
         } else {
             if (segurado_ms >= BOTAO_TOQUE_MS) {
-                if (!painel_pagina_proxima()) {
-                    quadro_modo_proximo();
-                }
+                painel_pagina_proxima();
             }
             segurado_ms = 0;
         }

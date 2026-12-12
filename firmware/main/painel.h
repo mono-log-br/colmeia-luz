@@ -14,6 +14,5 @@ void painel_redesenhar(void);
 void painel_estado(luz_cx_estado_t estado);
 void painel_configuracao(const wifi_configuracao_info_t *info);
 
-/* No modo de configuração, passa à página seguinte (QR, celular, aparelho, teste das fitas) e devolve true. Fora dele
- * não faz nada e devolve false. */
-bool painel_pagina_proxima(void);
+/* Passa à página seguinte da tela (luz_painel.h). A demo e o teste das fitas rodam enquanto a página deles está aberta. */
+void painel_pagina_proxima(void);
