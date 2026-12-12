@@ -137,8 +137,8 @@ O `flasher_args.json` diz o deslocamento de cada arquivo (bootloader, tabela de 
 ### Primeira configuração
 
 1. Ligue a placa. Sem token, ela abre a rede **mono-colmeia-xxxx** (fim do MAC) com uma senha WPA2 de 8 letras
-   minúsculas sorteada na primeira vez. A senha aparece na tela da placa; o nome e a senha, no log serial. O sinal da fita
-   é azul pulsando.
+   minúsculas sorteada na primeira vez. O nome e a senha aparecem no log serial e na tela, na página "Pelo
+   celular" (um toque curto no BOOT). O sinal da fita é azul pulsando.
 2. No celular, entre nessa rede: a página de configuração abre sozinha (portal cativo: o aparelho responde todo
    DNS com o próprio endereço e redireciona qualquer página para a dele). Se não abrir, abra **http://192.168.4.1**.
 3. Escolha o Wi-Fi do galpão (ou digite o nome), a senha e o código de pareamento gerado no web (tela Luzes da
@@ -159,13 +159,20 @@ placa a põe no modo de gravação do ROM, não no de configuração). Com o apa
 em branco para só trocar o Wi-Fi ou a API. Um 401 no fluxo (desconectado no web) apaga o token e volta ao modo de
 configuração sozinho.
 
-Cada **toque curto no BOOT** passa ao modo seguinte das fitas: normal, demo, teste, normal. Fora do normal, o quadro
-da API não aparece (o fluxo segue conectado).
+No modo de configuração, cada **toque curto no BOOT** passa à página seguinte da tela:
+
+1. **QR**, para o coletor.
+2. **Pelo celular:** a rede, a senha e o endereço da página. É a primeira se o Bluetooth não ligar.
+3. **Aparelho:** o fim do nome da placa, a versão, o módulo em que ela está, o Wi-Fi e o servidor gravados.
+4. **Testar fitas:** o teste das fitas (abaixo), que roda enquanto a página está aberta.
+
+Fora dele, cada **toque curto no BOOT** passa ao modo seguinte das fitas: normal, demo, teste, normal. Fora do
+normal, o quadro da API não aparece (o fluxo segue conectado).
 
 - **Demo:** um nicho aceso corre na diagonal pela grade do mapa atual, quica nas bordas e troca de cor a cada batida;
   quando acerta um canto em cheio, a colmeia inteira acende por um passo. Sem mapa, é pulada.
 - **Teste das fitas:** todos os LEDs das duas saídas em vermelho, verde e azul puros, 1 s cada. Não usa o mapa, então
-  serve antes do pareamento, com a placa ainda no modo de configuração: o primeiro toque já é ele. Vai até o máximo do
+  serve antes do pareamento, com a placa ainda no modo de configuração (a última página). Vai até o máximo do
   firmware (300 LEDs por saída) e respeita os tetos de brilho e de corrente, por isso fica fraco com um teto de corrente
   baixo. O que procurar:
 
@@ -183,8 +190,8 @@ da API não aparece (o fluxo segue conectado).
 Na saída 0: azul pulsando nos 3 primeiros LEDs = configuração; 4 bolinhas âmbar em maré pela fita de cima =
 conectando ou sem notícia há 70 s (antes do primeiro mapa, âmbar 1 s / 1 s nos 3 primeiros LEDs); a fita de cima inteira piscando verde por 1 s = acabou de conectar (não na reconexão de
 sempre, dentro da carência); ciano nos 3 primeiros = atualizando; apagado = conectado. A fita de cima sai do mapa (do LED 0 ao último trecho de cima que não
-é fita do meio) e fica guardada na NVS. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto: no modo de configuração, o QR para o coletor, o
-módulo em que o aparelho está (ou "Sem módulo" e o fim do nome dele) e a senha; nos outros estados, um título e até 5 linhas (o módulo, há quanto tempo
+é fita do meio) e fica guardada na NVS. A tela mostra o mesmo por escrito, com o símbolo da mono.log no canto: no modo de configuração, as páginas da
+[primeira configuração](#primeira-configuração); nos outros estados, um título e até 5 linhas (o módulo, há quanto tempo
 chegou o último evento da API, a rede, o sinal do Wi-Fi e o IP), redesenhadas a cada 2 s. O sinal é ótimo a partir de
 -55 dBm, bom até -67, regular até -75 e fraco abaixo. Texto comprido quebra nas palavras. As fontes são a Terminus em
 negrito, 12x24 e 16x32 (`scripts/gerar-fonte.py` gera o `fonte.c` dos BDF dela; licença em

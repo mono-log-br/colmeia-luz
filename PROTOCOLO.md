@@ -168,7 +168,7 @@ conectou, na fita de cima inteira. O sinal só aparece quando os nichos estão a
 | Atualizando o firmware | Ciano fixo |
 | Conectado | Apagado |
 
-A tela da placa (quando houver) mostra o mesmo por escrito e, no modo de configuração, o QR e a senha.
+A tela da placa (quando houver) mostra o mesmo por escrito e, no modo de configuração, o QR.
 
 ## Atualização
 

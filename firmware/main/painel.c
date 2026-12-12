@@ -21,6 +21,10 @@ static luz_cx_estado_t estado = LUZ_CX_CONECTANDO;
 static wifi_configuracao_info_t info_configuracao;
 static char mensagem_configuracao[64];
 
+/* As páginas do modo de configuração, trocadas pelo toque curto no BOOT. A do QR só existe com o Bluetooth ligado. */
+typedef enum { PAGINA_QR = 0, PAGINA_CELULAR, PAGINA_APARELHO, PAGINA_TESTE, PAGINAS } pagina_t;
+static pagina_t pagina;
+
 #define REDESENHAR_MS 2000 /* o sinal do Wi-Fi e o "há quanto tempo" mudam sozinhos */
 
 static const uint16_t cor_do_sinal[] = { TELA_VERDE, TELA_VERDE, TELA_AMBAR, TELA_VERMELHO };
@@ -30,7 +34,7 @@ static void desenhar(void)
     /* Cabem um título (34 px) e 5 linhas normais (26 px). Ao lado do símbolo (o título e as 2 primeiras linhas)
      * vão 18 letras normais ou 14 de título; abaixo dele, 26. O que passar quebra nas palavras e continua na linha
      * de baixo (tela_mostrar), empurrando as seguintes. */
-    char conecte[64], qr[32], senha[24];
+    char placa[40], qr[32], senha[24];
     char versao[24], rede[48], modulo[64], api[48], mensagem[64], sinal[40], ip[32], evento[40], ha[16];
     wifi_configuracao_info_t info;
     int rssi = 0;
@@ -38,6 +42,7 @@ static void desenhar(void)
     xSemaphoreTake(trava, portMAX_DELAY);
     luz_cx_estado_t e = estado;
     info = info_configuracao;
+    pagina_t p = pagina;
     snprintf(mensagem, sizeof(mensagem), "%s", mensagem_configuracao);
     xSemaphoreGive(trava);
 
@@ -76,37 +81,44 @@ static void desenhar(void)
     int n = 0;
     switch (e) {
     case LUZ_CX_CONFIGURACAO:
-        if (info.bluetooth && mensagem[0] == '\0' && luz_cfg_qr(info.rede, info.senha, qr, sizeof(qr)) > 0) {
-            /* Ao lado do símbolo cabem 3 linhas de 7 letras ("Leia o", "QR no", "coletor") e, abaixo dele, 3 de 14: o
-             * módulo e a senha, para quando o leitor não lê o QR (é a mesma do Bluetooth e da rede da página). */
-            bool pareado = config->token[0] != '\0' && config->modulo[0] != '\0';
-            const char *traco = strrchr(info.rede, '-');
-            snprintf(conecte, sizeof(conecte), "Placa %s", traco != NULL ? traco + 1 : info.rede);
-            snprintf(senha, sizeof(senha), "Senha %s", info.senha);
-            l[n++] = (tela_linha_t) { "Leia o QR no coletor", 1, TELA_BRANCO };
-            l[n++] = (tela_linha_t) { pareado ? config->modulo : "Sem módulo", 1, TELA_AMBAR };
-            if (!pareado) {
-                l[n++] = (tela_linha_t) { conecte, 1, TELA_AMBAR };
-            }
-            l[n++] = (tela_linha_t) { senha, 1, TELA_CINZA };
-            tela_mostrar_qr(l, n, qr);
-            return;
-        }
         if (mensagem[0] != '\0') {
             /* Já recebeu a configuração, pela página ou pelo Bluetooth: só o andamento. */
             l[n++] = (tela_linha_t) { "Configurando", 2, TELA_AZUL };
             l[n++] = (tela_linha_t) { mensagem, 1, TELA_BRANCO };
-            l[n++] = (tela_linha_t) { versao, 1, TELA_CINZA };
             break;
         }
-        /* Sem Bluetooth: pela página, no celular. */
-        snprintf(conecte, sizeof(conecte), "Conecte no Wi-Fi: %s", info.rede);
-        /* A senha vai sozinha, na letra de título: é o que se copia letra por letra para o celular. */
-        l[n++] = (tela_linha_t) { conecte, 1, TELA_BRANCO };
-        l[n++] = (tela_linha_t) { "Senha:", 1, TELA_BRANCO };
-        l[n++] = (tela_linha_t) { info.senha, 2, TELA_BRANCO };
-        l[n++] = (tela_linha_t) { "Abra 192.168.4.1", 1, TELA_BRANCO };
-        l[n++] = (tela_linha_t) { versao, 1, TELA_CINZA };
+        switch (p) {
+        case PAGINA_QR:
+            l[n++] = (tela_linha_t) { "Leia o QR", 1, TELA_BRANCO };
+            l[n++] = (tela_linha_t) { "no coletor", 1, TELA_BRANCO };
+            luz_cfg_qr(info.rede, info.senha, qr, sizeof(qr));
+            tela_mostrar_qr(l, n, qr);
+            return;
+        case PAGINA_CELULAR:
+            snprintf(senha, sizeof(senha), "Senha: %s", info.senha);
+            l[n++] = (tela_linha_t) { "Pelo celular", 2, TELA_AZUL };
+            l[n++] = (tela_linha_t) { "Entre no Wi-Fi", 1, TELA_BRANCO };
+            l[n++] = (tela_linha_t) { info.rede, 1, TELA_AMBAR };
+            l[n++] = (tela_linha_t) { senha, 1, TELA_AMBAR };
+            l[n++] = (tela_linha_t) { "Abra 192.168.4.1", 1, TELA_BRANCO };
+            break;
+        case PAGINA_APARELHO: {
+            const char *traco = strrchr(info.rede, '-');
+            snprintf(placa, sizeof(placa), "Placa %s", traco != NULL ? traco + 1 : info.rede);
+            bool pareado = config->token[0] != '\0' && config->modulo[0] != '\0';
+            l[n++] = (tela_linha_t) { "Aparelho", 2, TELA_AZUL };
+            l[n++] = (tela_linha_t) { placa, 1, TELA_BRANCO };
+            l[n++] = (tela_linha_t) { versao, 1, TELA_BRANCO };
+            l[n++] = (tela_linha_t) { pareado ? config->modulo : "Sem módulo", 1, TELA_AMBAR };
+            l[n++] = (tela_linha_t) { config->ssid[0] != '\0' ? rede : "Sem Wi-Fi gravado", 1, TELA_CINZA };
+            l[n++] = (tela_linha_t) { api, 1, TELA_CINZA };
+            break;
+        }
+        default:
+            l[n++] = (tela_linha_t) { "Testar fitas", 2, TELA_AZUL };
+            l[n++] = (tela_linha_t) { "Todos os LEDs em vermelho, verde e azul.", 1, TELA_BRANCO };
+            break;
+        }
         break;
     case LUZ_CX_CONECTADO:
         l[n++] = (tela_linha_t) { "Conectado", 2, TELA_VERDE };
@@ -176,13 +188,41 @@ void painel_estado(luz_cx_estado_t novo)
     xTaskNotifyGive(tarefa);
 }
 
+bool painel_pagina_proxima(void)
+{
+    xSemaphoreTake(trava, portMAX_DELAY);
+    bool configurando = estado == LUZ_CX_CONFIGURACAO;
+    pagina_t antes = pagina;
+    if (configurando && mensagem_configuracao[0] == '\0') {
+        pagina = (pagina + 1) % PAGINAS;
+        if (pagina == PAGINA_QR && !info_configuracao.bluetooth) {
+            pagina = PAGINA_CELULAR;
+        }
+    }
+    bool troca_teste = (antes == PAGINA_TESTE) != (pagina == PAGINA_TESTE);
+    xSemaphoreGive(trava);
+    if (troca_teste) {
+        quadro_modo_proximo(); /* no modo de configuração não há mapa: só alterna entre normal e teste */
+    }
+    xTaskNotifyGive(tarefa);
+    return configurando;
+}
+
 void painel_configuracao(const wifi_configuracao_info_t *info)
 {
     xSemaphoreTake(trava, portMAX_DELAY);
+    /* Começou a configurar: o teste das fitas para, e um erro volta à primeira página. */
+    bool parar_teste = info->mensagem != NULL && pagina == PAGINA_TESTE;
+    if (info->mensagem != NULL || (pagina == PAGINA_QR && !info->bluetooth)) {
+        pagina = info->bluetooth ? PAGINA_QR : PAGINA_CELULAR;
+    }
     info_configuracao = *info;
     info_configuracao.mensagem = NULL;
     snprintf(mensagem_configuracao, sizeof(mensagem_configuracao), "%s", info->mensagem != NULL ? info->mensagem : "");
     estado = LUZ_CX_CONFIGURACAO;
     xSemaphoreGive(trava);
+    if (parar_teste) {
+        quadro_modo_proximo();
+    }
     xTaskNotifyGive(tarefa);
 }
