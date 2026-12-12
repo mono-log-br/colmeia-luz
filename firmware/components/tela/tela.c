@@ -40,14 +40,15 @@ static const char *TAG = "tela";
 #define LOGO_APAGADA 0x31A3 /* #ffd60a a 14% sobre a caixa */
 static const uint8_t logo_m[5] = { 0x11, 0x1B, 0x15, 0x11, 0x11 }; /* bit 4 = coluna da esquerda */
 
-/* O QR: preto no branco, com a margem branca de 4 módulos que o leitor pede, à esquerda e centrado na
- * altura. O texto vai embaixo do símbolo. */
+/* A página do QR, no fundo branco, com a mesma borda dos quatro lados (QR_BORDA): o QR à esquerda, na altura toda;
+ * à direita, o símbolo no alto, rente ao topo do QR, e o texto rente ao pé dele. A borda fica menor que os 4 módulos
+ * do padrão em troca do módulo maior, que pesa mais na leitura de perto. */
 #define QR_MODULOS 21
-#define QR_MARGEM 4
-#define QR_PASSO (ALTURA / (QR_MODULOS + 2 * QR_MARGEM))
-#define QR_LADO ((QR_MODULOS + 2 * QR_MARGEM) * QR_PASSO)
-#define QR_Y ((ALTURA - QR_LADO) / 2)
-#define QR_TEXTO_X (MARGEM + QR_LADO + 12)
+#define QR_PASSO ((ALTURA - 24) / QR_MODULOS)
+#define QR_LADO (QR_MODULOS * QR_PASSO)
+#define QR_BORDA ((ALTURA - QR_LADO) / 2)
+#define QR_TEXTO_X (2 * QR_BORDA + QR_LADO)
+#define QR_TEXTO_PE 5 /* as linhas vazias embaixo da letra, na fonte normal */
 static uint32_t qr_linhas[QR_MODULOS]; /* bit x = módulo escuro */
 static char qr_texto[32];
 static bool qr_pronto; /* qr_linhas é o de qr_texto */
@@ -212,14 +213,15 @@ static uint16_t cor_do_logo(int x, int y)
 /* Pinta na faixa (que vai para as linhas y0 a y0 + altura da tela) a parte do símbolo que cai nelas. */
 static void pintar_logo(int y0, int altura)
 {
+    int logo_x = com_qr ? LARGURA - QR_BORDA - LOGO : LOGO_X, logo_y = com_qr ? QR_BORDA : MARGEM;
     for (int fy = 0; fy < altura; fy++) {
-        int y = y0 + fy - MARGEM;
+        int y = y0 + fy - logo_y;
         if (y < 0 || y >= LOGO) {
             continue;
         }
         for (int x = 0; x < LOGO; x++) {
             uint16_t cor = cor_do_logo(x, y);
-            faixa[fy * LARGURA + LOGO_X + x] = cor != 0 ? painel_cor(cor) : (com_qr ? 0xFFFF : 0);
+            faixa[fy * LARGURA + logo_x + x] = cor != 0 ? painel_cor(cor) : (com_qr ? 0xFFFF : 0);
         }
     }
 }
@@ -227,15 +229,15 @@ static void pintar_logo(int y0, int altura)
 static void pintar_qr(int y0, int altura)
 {
     for (int fy = 0; fy < altura; fy++) {
-        int y = y0 + fy - QR_Y;
+        int y = y0 + fy - QR_BORDA;
         if (y < 0 || y >= QR_LADO) {
             continue;
         }
-        int my = y / QR_PASSO - QR_MARGEM;
+        int my = y / QR_PASSO;
         for (int x = 0; x < QR_LADO; x++) {
-            int mx = x / QR_PASSO - QR_MARGEM;
-            bool escuro = mx >= 0 && my >= 0 && mx < QR_MODULOS && my < QR_MODULOS && (qr_linhas[my] >> mx & 1) != 0;
-            faixa[fy * LARGURA + MARGEM + x] = escuro ? 0 : 0xFFFF;
+            int mx = x / QR_PASSO;
+            bool escuro = (qr_linhas[my] >> mx & 1) != 0;
+            faixa[fy * LARGURA + QR_BORDA + x] = escuro ? 0 : 0xFFFF;
         }
     }
 }
@@ -276,7 +278,7 @@ static int desenhar_linha(const char *texto, size_t bytes, bool grande, uint16_t
     int x = MARGEM;
     if (com_qr) {
         /* Encostada à direita, embaixo do símbolo. */
-        x = LARGURA - MARGEM;
+        x = LARGURA - QR_BORDA;
         while (p < fim && luz_utf8_proximo(&p) != 0) {
             x -= largura;
         }
@@ -304,18 +306,18 @@ static int desenhar_linha(const char *texto, size_t bytes, bool grande, uint16_t
 }
 
 /* Quantas letras cabem numa linha que começa em y: ao lado do símbolo, até ele; abaixo dele, a largura toda. Com
- * o QR, o texto fica embaixo do símbolo, no pé da tela. */
+ * o QR, o texto fica embaixo do símbolo, rente ao pé do QR. */
 static int letras_na_linha(int y, bool grande)
 {
     int inicio = com_qr ? QR_TEXTO_X : MARGEM;
-    int fim = y < MARGEM + LOGO ? LOGO_X - MARGEM : LARGURA - MARGEM;
+    int fim = com_qr ? LARGURA - QR_BORDA : y < MARGEM + LOGO ? LOGO_X - MARGEM : LARGURA - MARGEM;
     return (fim - inicio) / (grande ? FONTE_GRANDE_LARGURA : FONTE_LARGURA);
 }
 
-/* Com o QR, onde o texto começa para terminar no pé da tela. */
+/* Com o QR, onde o texto começa para terminar rente ao pé dele. */
 static int inicio_do_texto(const tela_linha_t *linhas, int n)
 {
-    int abaixo = 2 * MARGEM + LOGO, altura = -ESPACO;
+    int abaixo = QR_BORDA + LOGO + MARGEM, altura = -ESPACO;
     for (int i = 0; i < n; i++) {
         bool grande = linhas[i].escala == 2;
         const char *texto = linhas[i].texto != NULL ? linhas[i].texto : "";
@@ -326,7 +328,7 @@ static int inicio_do_texto(const tela_linha_t *linhas, int n)
             texto = resto;
         } while (*texto != '\0');
     }
-    int y = ALTURA - MARGEM - altura;
+    int y = QR_BORDA + QR_LADO + QR_TEXTO_PE - altura;
     return y > abaixo ? y : abaixo;
 }
 

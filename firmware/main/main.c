@@ -32,7 +32,8 @@ static RTC_NOINIT_ATTR uint32_t pedido_configuracao;
 
 /* BOOT segurado 5 s (logo depois de ligar, ou a qualquer momento): modo de configuração. Toque curto: no modo de
  * configuração, a página seguinte da tela; fora dele, o modo seguinte das fitas (normal, demo, teste das cores).
- * Segurar o BOOT enquanto liga a placa a põe no modo de gravação do ROM: aperte depois de ligar. */
+ * Segurar o BOOT enquanto liga a placa a põe no modo de gravação do ROM: aperte depois de ligar.
+ * arg: se a placa reiniciou pelo botão. O dedo ainda está nele, e esse resto de aperto não vale. */
 static void tarefa_botao(void *arg)
 {
     gpio_config_t config = {
@@ -41,6 +42,9 @@ static void tarefa_botao(void *arg)
         .pull_up_en = GPIO_PULLUP_ENABLE,
     };
     gpio_config(&config);
+    while (arg != NULL && gpio_get_level(CONFIG_COLMEIA_GPIO_BOTAO) == 0) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
     int segurado_ms = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(50));
@@ -78,7 +82,7 @@ void app_main(void)
     ESP_ERROR_CHECK(quadro_iniciar(painel_estado));
     painel_redesenhar(); /* só agora: o desenho lê o quadro, e a tarefa do painel tem prioridade maior que esta */
     atualizacao_iniciar();
-    xTaskCreate(tarefa_botao, "botao", 2048, NULL, 2, NULL);
+    xTaskCreate(tarefa_botao, "botao", 2048, forcar ? &pedido_configuracao : NULL, 2, NULL);
 
     if (forcar || config.token[0] == '\0' || config.ssid[0] == '\0') {
         luz_cx_configuracao(quadro_travar());
