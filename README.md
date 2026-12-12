@@ -64,7 +64,7 @@ simulador/                    Node 22, sem dependências
   testes/                     node --test
 hardware/README.md            ligação, peças, montagem e corrente
 hardware/completa/            placa e caixa da versão completa (KiCad, modelo 3D, custo); ainda sem rotear
-hardware/minima/              só a placa, com soquete para a controladora com tela: estudo de 2, 4 e 8 canais
+hardware/minima/              placa barata de 4 canais com soquete para a controladora com tela, e caixa impressa em 3D
 hardware/gerador/             scripts que geram os esquemáticos das duas
 hardware/LICENSE              CERN-OHL-P-2.0 (o hardware)
 LICENSE                       MIT (firmware, simulador, scripts e documentação)

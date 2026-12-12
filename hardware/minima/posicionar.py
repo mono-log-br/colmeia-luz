@@ -19,7 +19,10 @@ from simbolos_kicad import KICAD  # noqa: E402
 
 O = 50.0                                    # posição da placa na folha
 BORNE5V, CANAL = 12.7, 17.78                # largura dos bornes de 2 e de 3 vias
-TAMANHO = {2: (54, 60), 4: (88, 60), 8: (88, 88)}
+TAMANHO = {2: (54, 60), 4: (88, 52), 8: (88, 88)}
+# A de 4 canais é a escolhida e segue a caixa (caixa/caixa.mjs, mesmas coordenadas): a controladora encosta na borda de
+# trás, para o botão BOOT ficar no furo da parede, e os parafusos da caixa passam por estes furos.
+FUROS = {4: [(4, 26.1), (50, 4), (84, 4), (84, 24)]}
 
 
 def mm(v):
@@ -34,7 +37,7 @@ def posicoes(n, largura, altura):
     """{referência: (x, y, rotação)}"""
     folga = (largura - BORNE5V - CANAL * min(n, 4)) / 2
     pos = {'J1': (folga + 3.25, altura - 12.4 + 1.0, 0)}
-    y_meio = {2: 12.5, 4: 12.5, 8: 35.0}[n]                         # fileira de cima da controladora
+    y_meio = {2: 12.5, 4: 3.2, 8: 35.0}[n]                         # fileira de cima da controladora
     pos['U1'] = (12.5, y_meio, 0)
     x_dir = 43.5
     for ref, (x, y, g) in {'D2': (3.6, -5.5, 0), 'C2': (9.0, -5.5, 0), 'U2': (x_dir + 1.5, 12.5, 90),
@@ -47,6 +50,9 @@ def posicoes(n, largura, altura):
         pos['C1'], pos['D1'] = (x_dir, y_meio - 7.5, 0), (x_dir - 10, y_meio - 7.5, 0)
     else:
         pos['C1'], pos['D1'] = (x_dir + 12, y_meio + 3.0, 0), (x_dir + 12, y_meio + 11.5, 0)
+    if n == 4:
+        pos.update({'D2': (19, 26, 0), 'C2': (25, 26, 0), 'Q1': (11.7, y_q + 0.5, 90), 'R1': (4.5, 34.5, 90),
+                    'C1': (58, 9, 0), 'D1': (60, 18, 0)})
     for k in range(n):
         cima = k >= 4
         x = folga + BORNE5V + CANAL * (k % 4)
@@ -106,6 +112,13 @@ for p in projeto.PLACAS:
             texto(placa, c['valor'], x + (-5.08 if cima else 5.08) * (0.5 if c['ref'] == 'J1' else 1),
                   y + (3.0 if cima else -3.0), 1.2)
     assert not pos, pos
+    for k, (x, y) in enumerate(FUROS.get(n, [])):
+        fp = pcbnew.FootprintLoad(os.path.join(KICAD, 'share', 'kicad', 'footprints', 'MountingHole.pretty'),
+                                  'MountingHole_3.2mm_M3')
+        fp.SetReference('H%d' % (k + 1))
+        fp.Reference().SetLayer(pcbnew.F_Fab)
+        fp.SetPosition(V(x, y))
+        placa.Add(fp)
     contorno = pcbnew.PCB_SHAPE(placa)
     contorno.SetShape(pcbnew.SHAPE_T_RECT)
     contorno.SetStart(V(0, 0))
