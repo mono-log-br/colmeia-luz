@@ -127,17 +127,16 @@ static void desenhar(void)
         /* O link com a API: o último evento do fluxo (o batimento chega a cada poucos segundos). */
         int64_t ultimo = quadro_ultimo_evento_ms();
         if (ultimo == 0) {
-            snprintf(evento, sizeof(evento), "Sem resposta ainda");
+            snprintf(evento, sizeof(evento), "Servidor: sem resposta");
         } else {
             luz_painel_ha(quadro_agora_ms() - ultimo, ha, sizeof(ha));
-            snprintf(evento, sizeof(evento), "Respondeu %s", ha);
+            snprintf(evento, sizeof(evento), "Servidor: %s", ha);
         }
         l[n++] = (tela_linha_t) { "Rede", 2, TELA_AZUL };
         l[n++] = (tela_linha_t) { config->ssid, 1, TELA_BRANCO };
         l[n++] = (tela_linha_t) { sinal, 1, cor_sinal };
         l[n++] = (tela_linha_t) { ip, 1, TELA_CINZA };
-        l[n++] = (tela_linha_t) { api, 1, TELA_BRANCO };
-        l[n++] = (tela_linha_t) { evento, 1, TELA_CINZA };
+        l[n++] = (tela_linha_t) { evento, 1, TELA_BRANCO };
         break;
     }
     case LUZ_PAGINA_APARELHO:
@@ -159,7 +158,7 @@ static void desenhar(void)
         }
         break;
     default:
-        /* A principal: só se está funcionando e em que módulo; o que falta, quando não está. */
+        /* A principal: se está funcionando (e o que falta, quando não está), em que servidor e em que módulo. */
         if (e == LUZ_CX_CONECTADO) {
             l[n++] = (tela_linha_t) { "Conectado", 2, TELA_VERDE };
         } else if (e == LUZ_CX_CONFIGURACAO) {
@@ -171,6 +170,7 @@ static void desenhar(void)
             l[n++] = (tela_linha_t) { "Conectando", 2, TELA_AMBAR };
             l[n++] = (tela_linha_t) { tem_wifi ? "no servidor" : "no Wi-Fi", 1, TELA_BRANCO };
         }
+        l[n++] = (tela_linha_t) { api, 1, TELA_CINZA };
         l[n++] = (tela_linha_t) { modulo, 2, TELA_BRANCO };
         tela_mostrar_pe(l, n, 1);
         return;

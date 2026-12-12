@@ -168,8 +168,9 @@ No modo de configuração, cada **toque curto no BOOT** passa à página seguint
 
 Fora dele, as páginas são outras:
 
-1. **Principal:** o estado (Conectado, Conectando, Sem conexão), o que falta (o Wi-Fi ou o servidor) e o módulo.
-2. **Rede:** o Wi-Fi, o sinal, o IP, o servidor e há quanto tempo ele respondeu.
+1. **Principal:** o estado (Conectado, Conectando, Sem conexão), o que falta (o Wi-Fi ou o servidor), o endereço
+   do servidor e o módulo.
+2. **Rede:** o Wi-Fi, o sinal, o IP e há quanto tempo o servidor respondeu.
 3. **Aparelho:** o fim do nome da placa, a versão e o módulo.
 4. **Demo** (só com um mapa) e 5. **Testar fitas:** rodam enquanto a página está aberta. Nelas o quadro da API não
    aparece (o fluxo segue conectado), e a tela avisa.
