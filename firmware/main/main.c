@@ -7,6 +7,7 @@
 #include "armazenamento.h"
 #include "atualizacao.h"
 #include "driver/gpio.h"
+#include "esp_bt.h"
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_system.h"
@@ -29,9 +30,10 @@ static RTC_NOINIT_ATTR uint32_t pedido_configuracao;
 #define BOTAO_SEGURAR_MS 5000
 #define BOTAO_TOQUE_MS 100
 
-/* BOOT segurado 5 s (logo depois de ligar, ou a qualquer momento): modo de configuração. Toque curto: passa ao modo
- * seguinte das fitas (normal, demo, teste das cores). Segurar o BOOT enquanto liga a placa a põe no modo de gravação
- * do ROM: aperte depois de ligar. */
+/* BOOT segurado 5 s (logo depois de ligar, ou a qualquer momento): modo de configuração. Toque curto: a página
+ * seguinte da tela (a demo e o teste das fitas são páginas).
+ * Segurar o BOOT enquanto liga a placa a põe no modo de gravação do ROM: aperte depois de ligar.
+ * arg: se a placa reiniciou pelo botão. O dedo ainda está nele, e esse resto de aperto não vale. */
 static void tarefa_botao(void *arg)
 {
     gpio_config_t config = {
@@ -40,6 +42,9 @@ static void tarefa_botao(void *arg)
         .pull_up_en = GPIO_PULLUP_ENABLE,
     };
     gpio_config(&config);
+    while (arg != NULL && gpio_get_level(CONFIG_COLMEIA_GPIO_BOTAO) == 0) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
     int segurado_ms = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(50));
@@ -52,7 +57,7 @@ static void tarefa_botao(void *arg)
             }
         } else {
             if (segurado_ms >= BOTAO_TOQUE_MS) {
-                quadro_modo_proximo();
+                painel_pagina_proxima();
             }
             segurado_ms = 0;
         }
@@ -75,7 +80,7 @@ void app_main(void)
     ESP_ERROR_CHECK(quadro_iniciar(painel_estado));
     painel_redesenhar(); /* só agora: o desenho lê o quadro, e a tarefa do painel tem prioridade maior que esta */
     atualizacao_iniciar();
-    xTaskCreate(tarefa_botao, "botao", 2048, NULL, 2, NULL);
+    xTaskCreate(tarefa_botao, "botao", 2048, forcar ? &pedido_configuracao : NULL, 2, NULL);
 
     if (forcar || config.token[0] == '\0' || config.ssid[0] == '\0') {
         luz_cx_configuracao(quadro_travar());
@@ -83,6 +88,8 @@ void app_main(void)
         wifi_modo_configuracao(&config, painel_configuracao); /* não volta: grava e reinicia */
     }
 
+    /* Fora do modo de configuração não há Bluetooth: devolve a memória dele. */
+    esp_bt_mem_release(ESP_BT_MODE_BLE);
     wifi_conectar(config.ssid, config.senha_wifi);
     fluxo_resultado_t r = fluxo_executar(config.api, config.token);
     if (r == FLUXO_TOKEN_RECUSADO) {

@@ -164,20 +164,27 @@ void quadro_modulo(char *saida, size_t capacidade)
     xSemaphoreGive(trava);
 }
 
-quadro_modo_t quadro_modo_proximo(void)
+bool quadro_tem_mapa(void)
+{
+    xSemaphoreTake(trava, portMAX_DELAY);
+    bool tem = tem_mapa;
+    xSemaphoreGive(trava);
+    return tem;
+}
+
+void quadro_modo_definir(quadro_modo_t novo)
 {
     static const char *const nomes[] = { "normal", "demo", "teste das fitas (vermelho, verde, azul)" };
     xSemaphoreTake(trava, portMAX_DELAY);
-    if (modo == QUADRO_MODO_NORMAL) {
-        modo = tem_mapa ? QUADRO_MODO_DEMO : QUADRO_MODO_TESTE;
-    } else {
-        modo = modo == QUADRO_MODO_DEMO ? QUADRO_MODO_TESTE : QUADRO_MODO_NORMAL;
+    bool mudou = modo != novo;
+    if (mudou) {
+        modo = novo;
+        modo_inicio_ms = quadro_agora_ms();
     }
-    modo_inicio_ms = quadro_agora_ms();
-    quadro_modo_t novo = modo;
     xSemaphoreGive(trava);
-    ESP_LOGI(TAG, "modo: %s", nomes[novo]);
-    return novo;
+    if (mudou) {
+        ESP_LOGI(TAG, "modo: %s", nomes[novo]);
+    }
 }
 
 static void tarefa_desenho(void *arg)

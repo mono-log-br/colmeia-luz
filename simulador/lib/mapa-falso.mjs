@@ -20,7 +20,7 @@ export function gerarMapa({
   lados = ['F', 'T'],
   limites = { brilho: 160, correnteMa: 8000, maPorCanal: 20 },
   versao = null,
-  modulo = 'C1 / módulo 1',
+  modulo = 'C1',
 } = {}) {
   const porFita = folga + colunas * ledsPorNicho;
   const leds = (linhas + 1) * porFita;

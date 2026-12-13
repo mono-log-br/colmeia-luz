@@ -23,6 +23,7 @@ void wifi_esperar_conexao(void);
 typedef struct {
     char rede[33];      /* mono-colmeia-xxxx */
     char senha[16];
+    bool bluetooth;     /* o coletor pode configurar: a tela mostra o QR */
     const char *mensagem; /* o que está acontecendo ("Conectando no Wi-Fi..."), ou NULL */
 } wifi_configuracao_info_t;
 

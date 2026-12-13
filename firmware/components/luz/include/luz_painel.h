@@ -1,5 +1,5 @@
 /*
- * Os textos da tela da placa que dependem só de números: a qualidade do sinal do Wi-Fi e "há quanto tempo".
+ * A lógica da tela da placa: a ordem das páginas, a qualidade do sinal do Wi-Fi, "há quanto tempo" e a quebra de linha.
  */
 #pragma once
 
@@ -19,6 +19,29 @@ typedef enum {
 } luz_sinal_wifi_t;
 
 luz_sinal_wifi_t luz_painel_qualidade(int rssi_dbm);
+
+/* As páginas da tela, trocadas pelo toque curto no BOOT: as do modo de configuração e as do dia a dia. */
+typedef enum {
+    LUZ_PAGINA_QR = 0,
+    LUZ_PAGINA_CELULAR,
+    LUZ_PAGINA_APARELHO_CFG,
+    LUZ_PAGINA_TESTE_CFG,
+    LUZ_PAGINA_PRINCIPAL,
+    LUZ_PAGINA_REDE,
+    LUZ_PAGINA_APARELHO,
+    LUZ_PAGINA_DEMO,
+    LUZ_PAGINA_TESTE,
+} luz_pagina_t;
+
+/* A primeira página: com o QR só se o Bluetooth ligou. */
+luz_pagina_t luz_painel_primeira(bool configurando, bool bluetooth);
+
+/* A página depois desta, em círculo. Sem mapa a demo não tem o que mostrar e é pulada. */
+luz_pagina_t luz_painel_proxima(luz_pagina_t atual, bool bluetooth, bool tem_mapa);
+
+/* As de consulta (rede e aparelho) voltam sozinhas para a principal; a demo e o teste ficam até o próximo toque. */
+#define LUZ_PAGINA_VOLTA_MS 60000
+bool luz_painel_volta_sozinha(luz_pagina_t pagina, int64_t aberta_ha_ms);
 
 /* "-62 dBm (bom)": cabe nas 18 letras da tela ao lado do símbolo. */
 void luz_painel_sinal(int rssi_dbm, char *saida, size_t capacidade);

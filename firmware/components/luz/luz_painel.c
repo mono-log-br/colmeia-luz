@@ -18,6 +18,28 @@ luz_sinal_wifi_t luz_painel_qualidade(int rssi_dbm)
     return LUZ_SINAL_FRACO;
 }
 
+luz_pagina_t luz_painel_primeira(bool configurando, bool bluetooth)
+{
+    if (!configurando) {
+        return LUZ_PAGINA_PRINCIPAL;
+    }
+    return bluetooth ? LUZ_PAGINA_QR : LUZ_PAGINA_CELULAR;
+}
+
+luz_pagina_t luz_painel_proxima(luz_pagina_t atual, bool bluetooth, bool tem_mapa)
+{
+    if (atual == LUZ_PAGINA_TESTE_CFG || atual == LUZ_PAGINA_TESTE) {
+        return luz_painel_primeira(atual == LUZ_PAGINA_TESTE_CFG, bluetooth);
+    }
+    luz_pagina_t proxima = (luz_pagina_t)(atual + 1);
+    return proxima == LUZ_PAGINA_DEMO && !tem_mapa ? LUZ_PAGINA_TESTE : proxima;
+}
+
+bool luz_painel_volta_sozinha(luz_pagina_t pagina, int64_t aberta_ha_ms)
+{
+    return (pagina == LUZ_PAGINA_REDE || pagina == LUZ_PAGINA_APARELHO) && aberta_ha_ms >= LUZ_PAGINA_VOLTA_MS;
+}
+
 void luz_painel_sinal(int rssi_dbm, char *saida, size_t capacidade)
 {
     static const char *const nomes[] = { "ótimo", "bom", "regular", "fraco" };

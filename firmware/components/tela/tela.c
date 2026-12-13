@@ -16,6 +16,7 @@
 #include "freertos/semphr.h"
 #include "luz_painel.h"
 #include "luz_pareamento.h"
+#include "qrcode.h"
 #include "sdkconfig.h"
 
 static const char *TAG = "tela";
@@ -26,18 +27,32 @@ static const char *TAG = "tela";
 #define ALTURA CONFIG_COLMEIA_TELA_ALTURA
 #define ESPACO 2 /* entre as linhas */
 #define FAIXA_MAX (FONTE_GRANDE_ALTURA + ESPACO) /* uma linha de texto grande e o espaço depois dela */
-#define MARGEM 4
+#define MARGEM 8
 
-/* O símbolo da mono.log (design/marca/simbolo.svg) no canto de cima, à direita, com metade da altura da tela: a
+/* O símbolo da mono.log (design/marca/simbolo.svg) no canto de cima, à direita, com quase metade da altura da tela: a
  * caixa escura de cantos redondos com a grade 5 x 5 de casas, as acesas formando o M e as outras em amarelo a 14%
  * sobre a caixa. Desenhado das medidas do SVG (em milésimos da unidade do viewBox de 40), pixel a pixel, sem imagem
  * guardada. */
-#define LOGO ((ALTURA - 2 * MARGEM) / 2)
+#define LOGO 82
 #define LOGO_X (LARGURA - MARGEM - LOGO)
 #define LOGO_CAIXA 0x10C4  /* #141a22 */
 #define LOGO_ACESA 0xFEA1  /* #ffd60a */
 #define LOGO_APAGADA 0x31A3 /* #ffd60a a 14% sobre a caixa */
 static const uint8_t logo_m[5] = { 0x11, 0x1B, 0x15, 0x11, 0x11 }; /* bit 4 = coluna da esquerda */
+
+/* A página do QR, no fundo branco, com a mesma borda dos quatro lados (QR_BORDA): o QR à esquerda, na altura toda;
+ * à direita, o símbolo no alto, rente ao topo do QR, e o texto rente ao pé dele. A borda fica menor que os 4 módulos
+ * do padrão em troca do módulo maior, que pesa mais na leitura de perto. */
+#define QR_MODULOS 21
+#define QR_PASSO ((ALTURA - 24) / QR_MODULOS)
+#define QR_LADO (QR_MODULOS * QR_PASSO)
+#define QR_BORDA ((ALTURA - QR_LADO) / 2)
+#define QR_TEXTO_X (2 * QR_BORDA + QR_LADO)
+#define TEXTO_PE 5 /* as linhas vazias embaixo da letra */
+static uint32_t qr_linhas[QR_MODULOS]; /* bit x = módulo escuro */
+static char qr_texto[32];
+static bool qr_pronto; /* qr_linhas é o de qr_texto */
+static bool com_qr;    /* o desenho de agora */
 
 static esp_lcd_panel_handle_t painel;
 static SemaphoreHandle_t trava;
@@ -148,6 +163,12 @@ esp_err_t tela_iniciar(void)
     return ESP_OK;
 }
 
+/* O byte que pinta o fundo: com o QR, branco (a margem dele vira a tela toda) e o texto preto. */
+static int fundo(void)
+{
+    return com_qr ? 0xFF : 0;
+}
+
 static void enviar_faixa(int y, int altura)
 {
     if (altura <= 0) {
@@ -172,7 +193,7 @@ static bool dentro(int32_t u, int32_t v, int32_t x0, int32_t y0, int32_t lado, i
     return cx * cx + cy * cy <= raio * raio;
 }
 
-/* A cor do símbolo no pixel (x, y) dele, ou 0 fora da caixa (o fundo, preto). */
+/* A cor do símbolo no pixel (x, y) dele, ou 0 fora da caixa (o fundo). */
 static uint16_t cor_do_logo(int x, int y)
 {
     /* O centro do pixel em milésimos da unidade do SVG (a caixa tem 40). */
@@ -192,17 +213,59 @@ static uint16_t cor_do_logo(int x, int y)
 /* Pinta na faixa (que vai para as linhas y0 a y0 + altura da tela) a parte do símbolo que cai nelas. */
 static void pintar_logo(int y0, int altura)
 {
+    int logo_x = com_qr ? LARGURA - QR_BORDA - LOGO : LOGO_X, logo_y = com_qr ? QR_BORDA : MARGEM;
     for (int fy = 0; fy < altura; fy++) {
-        int y = y0 + fy - MARGEM;
+        int y = y0 + fy - logo_y;
         if (y < 0 || y >= LOGO) {
             continue;
         }
         for (int x = 0; x < LOGO; x++) {
             uint16_t cor = cor_do_logo(x, y);
-            faixa[fy * LARGURA + LOGO_X + x] = cor != 0 ? painel_cor(cor) : 0;
+            faixa[fy * LARGURA + logo_x + x] = cor != 0 ? painel_cor(cor) : (com_qr ? 0xFFFF : 0);
         }
     }
 }
+
+static void pintar_qr(int y0, int altura)
+{
+    for (int fy = 0; fy < altura; fy++) {
+        int y = y0 + fy - QR_BORDA;
+        if (y < 0 || y >= QR_LADO) {
+            continue;
+        }
+        int my = y / QR_PASSO;
+        for (int x = 0; x < QR_LADO; x++) {
+            int mx = x / QR_PASSO;
+            bool escuro = (qr_linhas[my] >> mx & 1) != 0;
+            faixa[fy * LARGURA + QR_BORDA + x] = escuro ? 0 : 0xFFFF;
+        }
+    }
+}
+
+/* O que fica ao lado do texto: o símbolo e, se houver, o QR. */
+static void pintar_lados(int y0, int altura)
+{
+    pintar_logo(y0, altura);
+    if (com_qr) {
+        pintar_qr(y0, altura);
+    }
+}
+
+static void guardar_qr(esp_qrcode_handle_t qr)
+{
+    if (esp_qrcode_get_size(qr) != QR_MODULOS) {
+        return;
+    }
+    for (int y = 0; y < QR_MODULOS; y++) {
+        qr_linhas[y] = 0;
+        for (int x = 0; x < QR_MODULOS; x++) {
+            qr_linhas[y] |= esp_qrcode_get_module(qr, x, y) ? 1u << x : 0;
+        }
+    }
+    qr_pronto = true;
+}
+
+static void mostrar(const tela_linha_t *linhas, int n, int pe, const char *qr);
 
 /* Uma linha da tela (o texto já quebrado: bytes de texto) e o espaço depois dela, com a parte do símbolo ao lado.
  * A normal usa a fonte 12x24 e a grande a 16x32, cada uma desenhada no seu tamanho. */
@@ -211,10 +274,18 @@ static int desenhar_linha(const char *texto, size_t bytes, bool grande, uint16_t
     int largura = grande ? FONTE_GRANDE_LARGURA : FONTE_LARGURA;
     int altura_letra = grande ? FONTE_GRANDE_ALTURA : FONTE_ALTURA;
     int altura = altura_letra + ESPACO;
-    uint16_t frente = painel_cor(cor);
-    memset(faixa, 0, LARGURA * altura * sizeof(uint16_t));
-    int x = MARGEM;
+    uint16_t frente = com_qr ? 0 : painel_cor(cor);
+    memset(faixa, fundo(), LARGURA * altura * sizeof(uint16_t));
     const char *p = texto, *fim = texto + bytes;
+    int x = MARGEM;
+    if (com_qr) {
+        /* Encostada à direita, embaixo do símbolo. */
+        x = LARGURA - QR_BORDA;
+        while (p < fim && luz_utf8_proximo(&p) != 0) {
+            x -= largura;
+        }
+        p = texto;
+    }
     while (p < fim) {
         uint32_t c = luz_utf8_proximo(&p);
         if (c == 0) {
@@ -231,29 +302,88 @@ static int desenhar_linha(const char *texto, size_t bytes, bool grande, uint16_t
         }
         x += largura;
     }
-    pintar_logo(y, altura);
+    pintar_lados(y, altura);
     enviar_faixa(y, altura);
     return altura;
 }
 
-/* Quantas letras cabem numa linha que começa em y: ao lado do símbolo, até ele; abaixo dele, a largura toda. */
+/* Quantas letras cabem numa linha que começa em y: ao lado do símbolo, até ele; abaixo dele, a largura toda. Com
+ * o QR, o texto fica embaixo do símbolo, rente ao pé do QR. */
 static int letras_na_linha(int y, bool grande)
 {
-    int fim = y < MARGEM + LOGO ? LOGO_X - MARGEM : LARGURA - MARGEM;
-    return (fim - MARGEM) / (grande ? FONTE_GRANDE_LARGURA : FONTE_LARGURA);
+    int inicio = com_qr ? QR_TEXTO_X : MARGEM;
+    int fim = com_qr ? LARGURA - QR_BORDA : y < MARGEM + LOGO ? LOGO_X - MARGEM : LARGURA - MARGEM;
+    return (fim - inicio) / (grande ? FONTE_GRANDE_LARGURA : FONTE_LARGURA);
+}
+
+/* Onde começam as linhas do pé da tela, para terminarem na margem de baixo (com o QR, rente ao pé dele). */
+static int inicio_do_texto(const tela_linha_t *linhas, int n)
+{
+    int abaixo = 2 * MARGEM + LOGO, altura = -ESPACO;
+    for (int i = 0; i < n; i++) {
+        bool grande = linhas[i].escala == 2;
+        const char *texto = linhas[i].texto != NULL ? linhas[i].texto : "";
+        do {
+            const char *resto;
+            luz_painel_quebrar(texto, letras_na_linha(abaixo, grande), &resto);
+            altura += (grande ? FONTE_GRANDE_ALTURA : FONTE_ALTURA) + ESPACO;
+            texto = resto;
+        } while (*texto != '\0');
+    }
+    int y = (com_qr ? QR_BORDA + QR_LADO : ALTURA - MARGEM) + TEXTO_PE - altura;
+    return y > abaixo ? y : abaixo;
 }
 
 void tela_mostrar(const tela_linha_t *linhas, int n)
+{
+    mostrar(linhas, n, 0, NULL);
+}
+
+void tela_mostrar_pe(const tela_linha_t *linhas, int n, int pe)
+{
+    mostrar(linhas, n, pe, NULL);
+}
+
+void tela_mostrar_qr(const tela_linha_t *linhas, int n, const char *qr)
+{
+    mostrar(linhas, n, n, qr);
+}
+
+static void mostrar(const tela_linha_t *linhas, int n, int pe, const char *qr)
 {
     if (painel == NULL) {
         return;
     }
     xSemaphoreTake(trava, portMAX_DELAY);
-    memset(faixa, 0, LARGURA * MARGEM * sizeof(uint16_t));
+    if (qr != NULL && strcmp(qr, qr_texto) != 0) {
+        strlcpy(qr_texto, qr, sizeof(qr_texto));
+        qr_pronto = false;
+        esp_qrcode_config_t config = {
+            .display_func = guardar_qr,
+            .max_qrcode_version = 1,
+            .qrcode_ecc_level = ESP_QRCODE_ECC_MED,
+        };
+        if (esp_qrcode_generate(&config, qr) != ESP_OK || !qr_pronto) {
+            ESP_LOGW(TAG, "o QR não coube");
+        }
+    }
+    com_qr = qr != NULL && qr_pronto;
+    memset(faixa, fundo(), LARGURA * MARGEM * sizeof(uint16_t));
+    pintar_lados(0, MARGEM);
     enviar_faixa(0, MARGEM);
     int y = MARGEM;
     /* Linha comprida quebra nas palavras e continua embaixo; a que passa ao lado do símbolo é mais curta. */
     for (int i = 0; i < n && y < ALTURA; i++) {
+        if (i == n - pe) {
+            int inicio = inicio_do_texto(&linhas[i], pe);
+            while (y < inicio) {
+                int altura = inicio - y < FAIXA_MAX ? inicio - y : FAIXA_MAX;
+                memset(faixa, fundo(), LARGURA * altura * sizeof(uint16_t));
+                pintar_lados(y, altura);
+                enviar_faixa(y, altura);
+                y += altura;
+            }
+        }
         bool grande = linhas[i].escala == 2;
         const char *texto = linhas[i].texto != NULL ? linhas[i].texto : "";
         do {
@@ -265,8 +395,8 @@ void tela_mostrar(const tela_linha_t *linhas, int n)
     }
     /* O resto: fundo e a parte de baixo do símbolo. */
     while (y < ALTURA) {
-        memset(faixa, 0, LARGURA * FAIXA_MAX * sizeof(uint16_t));
-        pintar_logo(y, FAIXA_MAX);
+        memset(faixa, fundo(), LARGURA * FAIXA_MAX * sizeof(uint16_t));
+        pintar_lados(y, FAIXA_MAX);
         enviar_faixa(y, FAIXA_MAX);
         y += FAIXA_MAX;
     }
@@ -275,6 +405,10 @@ void tela_mostrar(const tela_linha_t *linhas, int n)
 
 #else /* sem tela */
 
+void tela_mostrar_pe(const tela_linha_t *linhas, int n, int pe)
+{
+}
+
 esp_err_t tela_iniciar(void)
 {
     ESP_LOGI(TAG, "sem tela");
@@ -282,6 +416,10 @@ esp_err_t tela_iniciar(void)
 }
 
 void tela_mostrar(const tela_linha_t *linhas, int n)
+{
+}
+
+void tela_mostrar_qr(const tela_linha_t *linhas, int n, const char *qr)
 {
 }
 
