@@ -1,8 +1,8 @@
 """Gera os arquivos de fabricação da placa de 4 canais, no formato da JLCPCB, em 4-canais/fabricacao/: gerbers e furos
 (zip), lista de peças (bom.csv) e posições (posicoes.csv). Roda com o Python do KiCad, depois do rotear.py.
 
-As rotações seguem a convenção da JLCPCB para os encapsulamentos conhecidos, mas confira cada peça na tela de montagem
-do pedido: é lá que se vê se o pino 1 e o cátodo estão certos.
+As rotações seguem a convenção da JLCPCB e foram conferidas na tela de montagem dela. Trocou uma peça? Confira de novo
+lá: é onde se vê se o pino 1 e o cátodo estão certos.
 """
 import csv
 import os
@@ -22,8 +22,8 @@ from simbolos_kicad import KICAD  # noqa: E402
 PASTA = os.path.join(AQUI, '4-canais')
 ARQUIVO, SAIDA = os.path.join(PASTA, 'colmeia.kicad_pcb'), os.path.join(PASTA, 'fabricacao')
 TEMPORARIA = os.path.join(SAIDA, 'gerbers')
-ROTACAO = {'SOT-23-5': 180, 'TSSOP-20': 270, 'TO-252-2': 0, 'CP_Radial': 180}
-SOQUETE = ('Soquete fêmea 1x9 2,54 mm, 8,5 mm', 'PM254V-11-09-H85', 'C46595974')
+ROTACAO = {'SOT-23-5': 270, 'TSSOP-20': 270, 'TO-252-2': 180}    # conferidas na tela de montagem da JLCPCB
+SOQUETE = ('Soquete 1x9 2.54 mm', 'PM254V-11-09-H85', 'C46595974')
 
 
 def cli(*argumentos):
@@ -66,6 +66,10 @@ for f in sorted(pcbnew.LoadBoard(ARQUIVO).GetFootprints(), key=lambda f: f.GetRe
             x, y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
         else:
             x, y = pcbnew.ToMM(f.GetPosition().x), pcbnew.ToMM(f.GetPosition().y)
+        if nome.startswith('TO-252'):                                   # a JLCPCB conta do meio das ilhas, não do corpo
+            caixas = [p.GetBoundingBox() for p in f.Pads() if p.GetNumber()]
+            x = pcbnew.ToMM(min(q.GetLeft() for q in caixas) + max(q.GetRight() for q in caixas)) / 2
+            y = pcbnew.ToMM(min(q.GetTop() for q in caixas) + max(q.GetBottom() for q in caixas)) / 2
         giro = f.GetOrientationDegrees() + next((g for k, g in ROTACAO.items() if nome.startswith(k)), 0)
         posicoes.append((r, '%.3fmm' % x, '%.3fmm' % -y, 'Top', '%g' % (giro % 360)))
         grupos.setdefault(dados, []).append(r)

@@ -57,11 +57,25 @@ os 5 bornes custam R$ 225 por placa em vez de R$ 14. Os furos não são os mesmo
 Em [4-canais/fabricacao](4-canais/fabricacao): `gerbers.zip`, `bom.csv` e `posicoes.csv`, no formato da JLCPCB. Placa de
 2 camadas, 88 x 52 mm, 1,6 mm, cobre de 1 oz (35 µm), montagem no lado de cima.
 
-- **Confira a rotação de cada peça na tela de montagem do pedido**, sobretudo Q1, D1, D2, C1, U2, U11 a U14 e os LEDs.
-  A convenção da JLCPCB difere da do KiCad, e as rotações do arquivo não foram testadas lá.
+- Giro e posição das peças conferidos na tela de montagem da JLCPCB em 12/12/2026: C1, Q1 e U11 a U14 foram corrigidos, e
+  os demais já estavam certos. Depois do pedido, confira também a análise (DFM) que ela publica em 4 a 6 horas.
 - S1 e S2 são os soquetes da controladora. Ela é comprada à parte, na versão com pinos (final -M).
 - Com os 4 canais no limite (7,6 A), [queda.py](queda.py) calcula no máximo 24 mV de queda na faixa de 5 V e menos de
   0,3 W de perda no cobre da placa.
+
+Orçamento na JLCPCB em 12/12/2026, para 5 placas montadas, com esses três arquivos. Opções: verde, HASL com chumbo,
+montagem econômica (Economic), 5 de 5 montadas. As 16 peças tinham estoque.
+
+| Item | US$ |
+| --- | --- |
+| Placas | 4,00 |
+| Peças | 15,80 |
+| Taxa das peças fora da lista básica | 12,36 |
+| Preparação e estêncil | 9,79 |
+| Solda (máquina e manual) | 8,60 |
+| **Total, sem frete nem impostos** | **50,55** |
+
+São US$ 10,11 por placa. A controladora, a fonte e a caixa são à parte.
 
 Primeira ligação: sem a controladora e sem fitas, com fonte de bancada em 5 V e limite de 0,5 A, meça 5 V em cada borne
 e veja os 4 LEDs. Só depois encaixe a controladora, com a USB-C para a borda, e ligue uma fita por vez.
@@ -104,9 +118,8 @@ Os GPIO4 e 5 também vão ao leitor de cartão da controladora: com 4 ou 8 canai
 
 ## O que falta
 
-Conferir com a peça na mão: o encaixe da controladora nos soquetes, a posição da USB-C e do BOOT nos furos
-   da caixa, o Wi-Fi com a caixa fechada, os bornes e o aquecimento das chaves com um canal
-   no limite e em curto.
+Conferir com a peça na mão: o encaixe da controladora nos soquetes, a posição da USB-C e do BOOT nos furos da caixa, o
+Wi-Fi com a caixa fechada, os bornes e o aquecimento das chaves com um canal no limite e em curto.
 
 ## Como gerar
 
