@@ -22,14 +22,16 @@ Esquemáticos: [2 canais](2-canais/esquematico.pdf), [4 canais](4-canais/esquema
 | Corrente garantida por canal | cerca de 3,7 A | 1,4 A | 1,4 A |
 | Limite nominal por canal | 4 A | 1,9 A | 1,9 A |
 | Peças por placa | US$ 3,56 | US$ 3,06 | US$ 5,20 |
-| Placa montada, 5 unidades | R$ 148 | R$ 145 | R$ 176 |
-| Placa montada, 30 unidades | R$ 71 | R$ 69 | R$ 104 |
-| Com a controladora, 30 unidades | R$ 213 | R$ 211 | R$ 245 |
+| Placa montada, 5 unidades | R$ 125 | R$ 115 | R$ 146 |
+| Placa montada, 30 unidades | R$ 66 | R$ 63 | R$ 98 |
+| Com a controladora, 30 unidades | R$ 208 | R$ 205 | R$ 240 |
 
-**Escolha: 4 canais.** Custa o mesmo que 2, porque a chave de 4 A é nove vezes mais cara que a de 2 A, e dá dois
+**Escolha: 4 canais.** Custa um pouco menos que 2, porque a chave de 4 A é nove vezes mais cara que a de 2 A, e dá dois
 pontos de alimentação por lado da estante. Faz sentido ir a 8 só se cada fita tiver de ter a proteção dela.
 
-Os valores têm imposto de importação e não têm frete nem fonte. A conta está em [custo.py](custo.py); margem de 20%.
+Os valores têm imposto de importação e não têm frete nem fonte. A conta está em [custo.py](custo.py), com as taxas
+acertadas pelo orçamento real da de 4 canais (abaixo): para 5 placas ela dá US$ 9,98 e o orçamento deu US$ 10,11. As de 2
+e 8 canais e os lotes de 30 são estimativa.
 
 ## Caixa
 
@@ -54,7 +56,8 @@ os 5 bornes custam R$ 225 por placa em vez de R$ 14. Os furos não são os mesmo
 
 ## Fabricação
 
-Em [4-canais/fabricacao](4-canais/fabricacao): `gerbers.zip`, `bom.csv` e `posicoes.csv`, no formato da JLCPCB. Placa de
+Em [4-canais/fabricacao](4-canais/fabricacao): `gerbers.zip`, `bom.csv` e `posicoes.csv`, no formato da JLCPCB. O zip muda
+de hash a cada geração, mesmo com a placa igual: o do pedido é o que está gravado aqui. Placa de
 2 camadas, 88 x 52 mm, 1,6 mm, cobre de 1 oz (35 µm), montagem no lado de cima.
 
 - Giro e posição das peças conferidos na tela de montagem da JLCPCB em 12/12/2026: C1, Q1 e U11 a U14 foram corrigidos, e
@@ -75,7 +78,7 @@ montagem econômica (Economic), 5 de 5 montadas. As 16 peças tinham estoque.
 | Solda (máquina e manual) | 8,60 |
 | **Total, sem frete nem impostos** | **50,55** |
 
-São US$ 10,11 por placa. A controladora, a fonte e a caixa são à parte.
+São US$ 10,11 por placa, perto de R$ 116 com dólar a 5,75 e os impostos dobrando o valor. A controladora, a fonte e a caixa são à parte.
 
 Primeira ligação: sem a controladora e sem fitas, com fonte de bancada em 5 V e limite de 0,5 A, meça 5 V em cada borne
 e veja os 4 LEDs. Só depois encaixe a controladora, com a USB-C para a borda, e ligue uma fita por vez.
