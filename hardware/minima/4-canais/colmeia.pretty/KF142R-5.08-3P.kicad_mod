@@ -13,6 +13,6 @@
 	(pad "3" thru_hole circle (at 10.16 0) (size 2.4 2.4) (drill 1.4) (layers "*.Cu" "*.Mask"))
 	(pad "3" thru_hole circle (at 10.16 7.62) (size 2.4 2.4) (drill 1.4) (layers "*.Cu" "*.Mask"))
 	(fp_rect (start -3.25 -1.8) (end 14.53 12.4) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Fab"))
-	(fp_rect (start -4.05 -2.1) (end 15.33 12.7) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
+	(fp_rect (start -3.35 -2.1) (end 14.63 12.7) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
 	(model "${KIPRJMOD}/modelos/borne3.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )

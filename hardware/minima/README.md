@@ -21,7 +21,7 @@ Esquemáticos: [2 canais](2-canais/esquematico.pdf), [4 canais](4-canais/esquema
 | Proteção | TPS259531 | SY6280 | SY6280 |
 | Corrente garantida por canal | cerca de 3,7 A | 1,4 A | 1,4 A |
 | Limite nominal por canal | 4 A | 1,9 A | 1,9 A |
-| Peças por placa, com bornes KF142R | US$ 3,56 | US$ 3,06 | US$ 5,20 |
+| Peças por placa | US$ 3,56 | US$ 3,06 | US$ 5,20 |
 | Placa montada, 5 unidades | R$ 148 | R$ 145 | R$ 176 |
 | Placa montada, 30 unidades | R$ 71 | R$ 69 | R$ 104 |
 | Com a controladora, 30 unidades | R$ 213 | R$ 211 | R$ 245 |
@@ -39,7 +39,7 @@ Os valores têm imposto de importação e não têm frete nem fonte. A conta est
 
 Duas peças de PETG, sem suporte, cerca de 40 g no total: [base](caixa/base.stl) e [tampa](caixa/tampa.stl). Mede
 94 x 58 x 24 mm, 117 mm com as orelhas de fixação. Fecha com 4 parafusos M3 x 12 por baixo, que atravessam a placa e
-abrem a rosca na tampa. A tela, os LEDs e as alavancas dos bornes ficam à mostra, com os
+abrem a rosca na tampa. A tela, os LEDs e as teclas dos bornes ficam à mostra, com os
 canais gravados na tampa (F1, F2, T1, T2 e +, D, −); a USB-C e o BOOT (com um clipe) têm furo.
 É plástico porque a antena fica dentro. Não é vedada contra água nem poeira.
 
@@ -47,18 +47,10 @@ Material: R$ 8 a R$ 20 por caixa, a R$ 0,20 a R$ 0,50 por grama; serviço de imp
 
 ## Bornes
 
-A placa de 4 canais usa WAGO 2601 de alavanca: 2601-1102 na entrada e 2601-1103 nas fitas. Fio de 0,14 a 1,5 mm²,
-decapado em 8 a 9 mm: levante a alavanca, ponha o fio, abaixe. 17,5 A pela IEC e 10 A pela UL.
+KF142R, de mola com tecla: aperte a tecla, ponha o fio de até 1,5 mm², solte. São 0,3 mm de vão entre eles na placa.
 
-São a maior parte do custo. Um lote de 5, tudo comprado e montado pela JLCPCB, com imposto e sem frete:
-
-| Por placa | KF142R | WAGO 2601 |
-| --- | --- | --- |
-| Os 5 bornes | R$ 14 | R$ 225 |
-| Placa montada | R$ 145 | R$ 356 |
-| Com a controladora | R$ 287 | R$ 497 |
-
-A JLCPCB tinha 96 unidades do 2601-1103 em 12/12/2026; o lote usa 20. O KF142R não entra nos mesmos furos.
+Os WAGO 2601 de alavanca foram desenhados e deixados de lado pelo preço: num lote de 5, comprados e montados pela JLCPCB,
+os 5 bornes custam R$ 225 por placa em vez de R$ 14. Os furos não são os mesmos.
 
 ## Fabricação
 

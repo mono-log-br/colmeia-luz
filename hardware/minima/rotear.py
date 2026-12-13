@@ -29,7 +29,7 @@ F, B = pcbnew.F_Cu, pcbnew.B_Cu
 NX, NY = round(L / PASSO) + 1, round(A / PASSO) + 1
 GX, GY = np.meshgrid(np.arange(NX) * PASSO, np.arange(NY) * PASSO, indexing='ij')
 ANTENA = (34.2, 0, 41.2, 21.6)              # sem cobre nenhum debaixo da antena da controladora
-X0 = [14.79 + 17.78 * k for k in range(4)]  # começo de cada canal, como no posicionar.py
+X0 = [14.49 + 18.08 * k for k in range(4)]  # começo de cada canal, como no posicionar.py
 
 mm = pcbnew.FromMM
 V = lambda x, y: pcbnew.VECTOR2I(mm(float(x + O)), mm(float(y + O)))
@@ -38,10 +38,11 @@ assert not placa.GetTracks(), 'a placa já tem trilhas: rode antes posicionar.py
 redes = {str(n): c for n, c in placa.GetNetsByName().items()}
 
 # ---------------------------------------------------------------- áreas de cobre
-CORREDOR = [(4.5, 30.2), (10.0, 30.2), (10.0, 31.6), (8.3, 31.6), (8.3, 36.6), (7.7, 37.2), (7.7, 48.6), (3.2, 48.6),
-            (3.2, 34.5), (4.5, 34.5)]
+CORREDOR = [(4.5, 30.2), (10.0, 30.2), (10.0, 31.6), (8.3, 31.6), (8.3, 36.6), (6.9, 38.0), (6.9, 49.6), (1.6, 49.6),
+            (1.6, 37.2), (3.2, 37.2), (3.2, 34.5), (4.5, 34.5)]
 AREAS = [
-    ('ENTRADA_5V', [F], 3, [(5.2, 30.2), (15.2, 30.2), (15.2, 37.6), (9.0, 40.4), (9.0, 48.6), (5.2, 48.6)]),
+    ('ENTRADA_5V', [F], 3, [(5.2, 30.2), (15.2, 30.2), (15.2, 37.6), (8.4, 39.0), (8.4, 49.6), (3.0, 49.6), (3.0, 37.0),
+                            (5.2, 37.0)]),
     ('5V', [F], 2, [(5.0, 16.2), (11.2, 16.2), (11.2, 22.2), (51.0, 22.2), (51.0, 4.5), (64, 4.5), (64, 22.2), (80, 22.2),
                     (84.0, 28.5), (84.0, 33.8), (16.2, 33.8), (16.2, 29.9), (5.0, 29.9)]),
     ('GND', [F, B], 0, [(0.5, 0.5), (87.5, 0.5), (87.5, 51.5), (0.5, 51.5)]),

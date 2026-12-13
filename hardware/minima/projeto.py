@@ -1,6 +1,6 @@
 """Placa mínima da colmeia: só a placa, com soquete para a controladora pronta com tela (Waveshare ESP32-C6-LCD-1.47, a
-do protótipo), o conversor de nível e uma proteção eletrônica de corrente por canal. Em 2, 4 e 8 canais; a escolhida é a de 4, com bornes
-WAGO 2601 de alavanca. As outras ficaram no estudo, com bornes KF142R.
+do protótipo), o conversor de nível e uma proteção eletrônica de corrente por canal. Em 2, 4 e 8 canais; a escolhida é a de 4, e as outras
+ficaram no estudo.
 
   - Entrada de 5 V com proteção contra polo invertido (Q1) e contra surto (D1).
   - Cada canal tem uma chave eletrônica no +5 V. No excesso de corrente ela segura o valor, esquenta, desliga e religa
@@ -21,7 +21,6 @@ R0805 = 'Resistor_SMD:R_0805_2012Metric'
 C0805 = 'Capacitor_SMD:C_0805_2012Metric'
 SMA = 'Diode_SMD:D_SMA'
 BORNE = 'Borne de mola com tecla, passo 5,08 mm, 15 A, fio de até 1,5 mm2: abre com o dedo'
-WAGO = ('Borne de alavanca, passo 3,5 mm, 17,5 A (10 A na UL), fio de 0,14 a 1,5 mm2 decapado em 8 a 9 mm')
 LCSC_R = {'10k': 'C17414', '330': 'C17630', '1k': 'C17513', '3k6': 'C18359'}
 
 # GPIO de cada canal, e o pino dele no módulo (numeração do fabricante)
@@ -50,13 +49,8 @@ def pecas_de(canais):
 
     G = 'Entrada de 5 V'
     def borne(ref, nome, vias, pinos, grupo):
-        simbolo = 'Connector_Generic:Conn_01x%02d' % vias
-        if len(canais) == 4:
-            peca(ref, simbolo, nome, 'TerminalBlock_WAGO:TerminalBlock_WAGO_2601-110%d_1x%02d_P3.50mm_Horizontal'
-                 % (vias, vias), pinos, 'WAGO 2601-110%d' % vias, WAGO, grupo, {2: 'C7509568', 3: 'C7472698'}[vias], 'mao')
-        else:
-            peca(ref, simbolo, nome, 'colmeia:KF142R-5.08-%dP' % vias, pinos, 'Kefa KF142R-5.08-%dP' % vias, BORNE, grupo,
-                 {2: 'C475144', 3: 'C475145'}[vias], 'mao')
+        peca(ref, 'Connector_Generic:Conn_01x%02d' % vias, nome, 'colmeia:KF142R-5.08-%dP' % vias, pinos,
+             'Kefa KF142R-5.08-%dP' % vias, BORNE, grupo, {2: 'C475144', 3: 'C475145'}[vias], 'mao')
 
     borne('J1', '5V', 2, {'1': 'ENTRADA_5V', '2': 'GND'}, G)
     peca('Q1', 'Transistor_FET:Q_PMOS_GDS', 'AOD403', 'Package_TO_SOT_SMD:TO-252-2',

@@ -175,7 +175,8 @@ def borne(vias, modelo=False):
         for y in (0, 7.62):
             itens += ilha(str(k + 1), 5.08 * k, y, 2.4, 1.4, 'rect' if k == 0 and y == 0 else 'circle')
     return footprint('KF142R-5.08-%dP' % vias, 'Kefa KF142R-5.08, borne de mola com tecla, %d vias' % vias,
-                     (-3.25, -1.8, 5.08 * vias - 0.71, 12.4), 'through_hole', itens, 'borne%d' % vias if modelo else '')
+                     (-3.25, -1.8, 5.08 * vias - 0.71, 12.4), 'through_hole', itens, 'borne%d' % vias if modelo else '',
+                     [(-3.35, -2.1, 5.08 * vias - 0.61, 12.7)])       # ficam lado a lado: 0,1 mm de cada lado
 
 
 MOD_X0, MOD_Y0, MOD_L, MOD_A = -11.31, -1.27, 36.37, 20.32       # Waveshare; origem no pino 10 (5V)
