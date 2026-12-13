@@ -9,6 +9,7 @@ import heapq
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 
@@ -341,6 +342,54 @@ for s, x, y, tam in (('colmeia-luz  4 canais  rev 1', 66, 47.9 - 18.2, 1.0),):
     t.SetTextSize(pcbnew.VECTOR2I(mm(tam), mm(tam)))
     t.SetTextThickness(mm(0.15))
     placa.Add(t)
+
+
+def logotipo(x, y, largura):
+    """serigrafia do logo da mono.log; as casas a 14% de opacidade ficam de fora, porque a tinta é uma cor só"""
+    with open(os.path.join(AQUI, '..', 'completa', 'modelo3d', 'logo.svg'), encoding='utf-8') as f:
+        svg = f.read()
+    escala = largura / float(re.search(r'viewBox="0 0 ([\d.]+)', svg)[1])
+    cheios, vazados = pcbnew.SHAPE_POLY_SET(), pcbnew.SHAPE_POLY_SET()
+    for d in re.findall(r'<path fill="[^"]+" d="([^"]+)"', svg):
+        for parte in re.findall(r'M[^M]+', d):
+            pontos = []
+            for letra, numeros in re.findall(r'([MLHVQA])([^A-Z]*)', parte):
+                n = [float(v) for v in re.findall(r'-?[\d.]+', numeros)]
+                px, py = pontos[-1] if pontos else (0, 0)
+                if letra in 'ML':
+                    pontos += zip(n[::2], n[1::2])
+                elif letra == 'H':
+                    pontos.append((n[0], py))
+                elif letra == 'V':
+                    pontos.append((px, n[0]))
+                else:
+                    # A: só há quartos de círculo no sentido horário; o canto é o ponto de controle da curva
+                    cx, cy, fx, fy = n if letra == 'Q' else ((n[5], py) if (n[5] - px) * (n[6] - py) > 0 else (px, n[6])) + (n[5], n[6])
+                    peso = 1 if letra == 'Q' else 0.7071
+                    for k in range(1, 9):
+                        s = k / 8
+                        q, w, e = (1 - s) ** 2, 2 * s * (1 - s) * peso, s * s
+                        pontos.append(((q * px + w * cx + e * fx) / (q + w + e), (q * py + w * cy + e * fy) / (q + w + e)))
+            area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pontos, pontos[1:] + pontos[:1]))
+            destino = cheios if area > 0 else vazados
+            destino.NewOutline()
+            for u, v in pontos:
+                q = V(x + u * escala, y + v * escala)
+                destino.Append(q.x, q.y)
+    cheios.Simplify()
+    vazados.Simplify()
+    cheios.BooleanSubtract(vazados)
+    cheios.Fracture()
+    for k in range(cheios.OutlineCount()):
+        s = pcbnew.PCB_SHAPE(placa, pcbnew.SHAPE_T_POLY)
+        s.SetPolyShape(pcbnew.SHAPE_POLY_SET(cheios.Outline(k)))
+        s.SetLayer(pcbnew.F_SilkS)
+        s.SetFilled(True)
+        s.SetWidth(0)
+        placa.Add(s)
+
+
+logotipo(65.8, 11.6, 19.5)
 pcbnew.SaveBoard(ARQUIVO, placa)
 
 # ---------------------------------------------------------------- conferência (o kicad-cli preenche as áreas e grava)
