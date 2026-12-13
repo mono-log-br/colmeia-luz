@@ -16,8 +16,12 @@ const FOLGA = 0.8, PAREDE = 2.2, FUNDO = 2, SOB = 3.2;   // SOB: vão para as po
 const TETO = 14.8, TAMPA = 2.2;                          // TETO: 0,6 acima da tela
 const DIVISA = 3, ENCAIXE = 1.5;                         // onde a tampa encontra a base
 const FUROS = [[4, 26.1], [50, 4], [84, 4], [84, 24]];   // iguais aos do posicionar.py
-const LEDS = [0, 1, 2, 3].map((k) => [18 + 17.78 * k, 32.6]);
-const BORNES = [2.1, 85.9], Y_TECLA = 48.5;              // os bornes, e onde começam as teclas
+const X = (k) => 14.79 + 17.78 * k;                      // começo do canal k
+const LEDS = [0, 1, 2, 3].map((k) => [X(k) + 2.8, 32.6]);
+// bornes WAGO 2601, pela folha de dados: [x, vias, nome]; 14,5 mm de corpo, 12,75 de altura, 20,9 com a alavanca aberta
+const BORNES = [[4.21, 2, ''], ...['F1', 'F2', 'T1', 'T2'].map((nome, k) => [X(k) + 2.89, 3, nome])];
+const LARGURA = (vias) => 3.5 * (vias - 1) + 5;
+const Y_BORNE = 38.05, Y_JANELA = 41;                    // fundo do borne; onde a tampa abre para a alavanca girar
 const TELA = [2.2, 2.8, 36.4, 21.4];                     // janela, com 1 mm de aba sobre a moldura da tela
 
 const Z0 = -PLACA - SOB, ZF = Z0 - FUNDO, ZT = TETO + TAMPA;
@@ -40,35 +44,47 @@ for (const [x, y] of orelhas) {
     cilindro(dentro, y + 7, ZF, ZF + 3.5, 2)]).subtract(vao(Z0, 50)));
 }
 base = base.add(soma(FUROS.map(([x, y]) => cilindro(x, y, Z0 - 0.5, -PLACA, 7))));
-base = base.add(bloco(BORNES[0] + 4, 49.8, Z0 - 0.5, BORNES[1] - 4, 51.2, -PLACA));     // apoio embaixo das teclas
+base = base.add(bloco(6, 49.8, Z0 - 0.5, 82, 51.2, -PLACA));                             // apoio embaixo dos bornes
 base = base.subtract(soma(FUROS.map(([x, y]) => soma(cilindro(x, y, ZF - 1, 10, 3.4),
   cilindro(x, y, ZF - 1, ZF + 1.8, 6.4)))));                                       // parafuso M3 por baixo
 base = base.subtract(soma(orelhas.map(([x, y]) => cilindro(x, y, ZF - 1, 10, 4.5))));
-base = base.subtract(bloco(BORNES[0] - 0.4, Y1 - 1, 0, BORNES[1] + 0.4, 70, 50));       // frente dos bornes
+const janelas = (z) => soma(BORNES.map(([x, vias]) => bloco(x - 0.35, Y_JANELA, z, x + LARGURA(vias) + 0.35, 70, 50)));
+base = base.subtract(janelas(0));                                                        // frente dos bornes
 
 // ---------------------------------------------------------------- tampa
 let tampa = casca(DIVISA, ZT, PAREDE).add(casca(DIVISA - ENCAIXE + 0.2, DIVISA + 0.1, PAREDE / 2 - 0.1, 2));
 tampa = tampa.subtract(vao(-50, TETO));
 tampa = tampa.add(soma(FUROS.map(([x, y]) => cilindro(x, y, 0.1, TETO + 0.5, 6.4))));
 tampa = tampa.subtract(soma(FUROS.map(([x, y]) => cilindro(x, y, -1, 11, 2.6))));        // o M3 abre a rosca no plástico
-tampa = tampa.subtract(bloco(BORNES[0] - 0.4, Y_TECLA, -50, BORNES[1] + 0.4, 70, 50));  // teclas à mostra
+tampa = tampa.subtract(janelas(-50));                                                    // alavancas à mostra
 tampa = tampa.subtract(Manifold.hull([bloco(TELA[0], TELA[1], TETO - 1, TELA[2], TELA[3], TETO + 0.1),
   bloco(TELA[0] - 1.6, TELA[1] - 1.6, ZT, TELA[2] + 1.6, TELA[3] + 1.6, ZT + 0.1)]));    // janela chanfrada
 tampa = tampa.subtract(bloco(-20, 5.4, 5, X0 + 0.1, 18.8, 13.6));                        // tomada USB-C
 tampa = tampa.subtract(bloco(6, -20, 7.6, 10.4, Y0 + 0.1, 11.4));                        // botão BOOT, com um clipe
 tampa = tampa.subtract(soma(LEDS.map(([x, y]) => cilindro(x, y, TETO - 1, ZT + 1, 3.2))));
 
+// letras gravadas na tampa: traços numa grade de 2 x 4
+const TRACOS = { F: [[0, 0, 0, 4], [0, 0, 2, 0], [0, 2, 1.6, 2]], T: [[0, 0, 2, 0], [1, 0, 1, 4]], 1: [[1, 0, 1, 4], [0.2, 0.8, 1, 0]],
+  2: [[0, 0, 2, 0], [2, 0, 2, 2], [2, 2, 0, 2], [0, 2, 0, 4], [0, 4, 2, 4]],
+  D: [[0, 0, 0, 4], [0, 0, 1.3, 0], [1.3, 0, 2, 0.8], [2, 0.8, 2, 3.2], [2, 3.2, 1.3, 4], [1.3, 4, 0, 4]],
+  '+': [[0, 2, 2, 2], [1, 1, 1, 3]], '-': [[0, 2, 2, 2]] };
+const letra = (s, x, y, escala, traco) => TRACOS[s].map(([a, b, c, d]) => Manifold.hull([[a, b], [c, d]].map(([u, v]) =>
+  cilindro(x + (u - 1) * escala, y + (v - 2) * escala, ZT - 0.6, ZT + 1, traco))));
+tampa = tampa.subtract(soma(BORNES.flatMap(([x, vias, nome]) => [
+  ...[...(vias === 3 ? '+D-' : '+-')].map((s, k) => letra(s, x + 2.44 + 3.5 * k, 39, 0.5, 0.6)),
+  ...[...nome].map((s, k) => letra(s, x + 4.6 + 3.1 * k, 35.6, 0.85, 0.8))]).flat()));
+
 // ---------------------------------------------------------------- conferência: volumes das peças contra a caixa
-const X = (k) => 14.79 + 17.78 * k;                      // começo do borne do canal k
 const pecas = {
   placa: bloco(0, 0, -PLACA, L, A, 0).subtract(soma(FUROS.map(([x, y]) => cilindro(x, y, -5, 5, 3.2)))),
   controladora: bloco(1.2, 1.94, 7.8, 37.56, 22.26, 14.2),
   soquetes: soma(bloco(11.2, 1.95, 0, 34.1, 4.45, 11), bloco(11.2, 19.7, 0, 34.1, 22.3, 11)),
-  bornes: bloco(2.11, 38.8, 0, X(3) + 17.78, 53, 13.7),
+  bornes: soma(BORNES.map(([x, vias]) => bloco(x, Y_BORNE, 0, x + LARGURA(vias), 52.55, 12.75))),
+  alavancas: soma(BORNES.map(([x, vias]) => bloco(x, 42, 10.4, x + LARGURA(vias), 54.65, 20.9))),   // todo o giro
   capacitor: cilindro(59.75, 9, 0, 12.5, 8.2),
-  Q1: bloco(8.2, 26.3, 0, 15.2, 37.3, 2.4),
-  solda: soma([0, 1, 2, 3].flatMap((k) => [0, 1, 2].flatMap((v) => [40.6, 48.22].map((y) =>
-    cilindro(X(k) + 3.25 + 5.08 * v, y, -PLACA - 2.8, -PLACA, 2.4))))),
+  Q1: bloco(8.2, 26.4, 0, 15.2, 37.5, 2.4),
+  solda: soma(BORNES.flatMap(([x, vias]) => [...Array(vias).keys()].flatMap((v) => [42.2, 47.2].map((y) =>
+    cilindro(x + 2.44 + 3.5 * v, y, -PLACA - 2.8, -PLACA, 2.4))))),
 };
 let erros = 0;
 for (const [nome, solido] of Object.entries(pecas)) {

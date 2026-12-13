@@ -2853,7 +2853,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "colmeia:KF142R-5.08-2P"
+		(property "Footprint" "TerminalBlock_WAGO:TerminalBlock_WAGO_2601-1102_1x02_P3.50mm_Horizontal"
 			(at 45.72 50.8 0)
 			(effects
 				(font
@@ -2871,7 +2871,7 @@
 				(hide yes)
 			)
 		)
-		(property "Modelo" "Kefa KF142R-5.08-2P"
+		(property "Modelo" "WAGO 2601-1102"
 			(at 45.72 50.8 0)
 			(effects
 				(font
@@ -2880,7 +2880,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Borne de mola com tecla, passo 5,08 mm, 15 A, fio de até 1,5 mm2: abre com o dedo"
+		(property "Description" "Borne de alavanca, passo 3,5 mm, 17,5 A (10 A na UL), fio de 0,14 a 1,5 mm2 decapado em 8 a 9 mm"
 			(at 45.72 50.8 0)
 			(effects
 				(font
@@ -2889,7 +2889,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C475144"
+		(property "LCSC" "C7509568"
 			(at 45.72 50.8 0)
 			(effects
 				(font
@@ -5724,7 +5724,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C18359"
 			(at 132.08 147.32 0)
 			(effects
 				(font
@@ -6648,7 +6648,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "colmeia:KF142R-5.08-3P"
+		(property "Footprint" "TerminalBlock_WAGO:TerminalBlock_WAGO_2601-1103_1x03_P3.50mm_Horizontal"
 			(at 401.32 147.32 0)
 			(effects
 				(font
@@ -6666,7 +6666,7 @@
 				(hide yes)
 			)
 		)
-		(property "Modelo" "Kefa KF142R-5.08-3P"
+		(property "Modelo" "WAGO 2601-1103"
 			(at 401.32 147.32 0)
 			(effects
 				(font
@@ -6675,7 +6675,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Borne de mola com tecla, passo 5,08 mm, 15 A, fio de até 1,5 mm2: abre com o dedo"
+		(property "Description" "Borne de alavanca, passo 3,5 mm, 17,5 A (10 A na UL), fio de 0,14 a 1,5 mm2 decapado em 8 a 9 mm"
 			(at 401.32 147.32 0)
 			(effects
 				(font
@@ -6684,7 +6684,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C475145"
+		(property "LCSC" "C7472698"
 			(at 401.32 147.32 0)
 			(effects
 				(font
@@ -7315,7 +7315,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C18359"
 			(at 132.08 187.96 0)
 			(effects
 				(font
@@ -8239,7 +8239,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "colmeia:KF142R-5.08-3P"
+		(property "Footprint" "TerminalBlock_WAGO:TerminalBlock_WAGO_2601-1103_1x03_P3.50mm_Horizontal"
 			(at 401.32 187.96 0)
 			(effects
 				(font
@@ -8257,7 +8257,7 @@
 				(hide yes)
 			)
 		)
-		(property "Modelo" "Kefa KF142R-5.08-3P"
+		(property "Modelo" "WAGO 2601-1103"
 			(at 401.32 187.96 0)
 			(effects
 				(font
@@ -8266,7 +8266,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Borne de mola com tecla, passo 5,08 mm, 15 A, fio de até 1,5 mm2: abre com o dedo"
+		(property "Description" "Borne de alavanca, passo 3,5 mm, 17,5 A (10 A na UL), fio de 0,14 a 1,5 mm2 decapado em 8 a 9 mm"
 			(at 401.32 187.96 0)
 			(effects
 				(font
@@ -8275,7 +8275,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C475145"
+		(property "LCSC" "C7472698"
 			(at 401.32 187.96 0)
 			(effects
 				(font
@@ -8906,7 +8906,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C18359"
 			(at 132.08 228.6 0)
 			(effects
 				(font
@@ -9830,7 +9830,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "colmeia:KF142R-5.08-3P"
+		(property "Footprint" "TerminalBlock_WAGO:TerminalBlock_WAGO_2601-1103_1x03_P3.50mm_Horizontal"
 			(at 401.32 228.6 0)
 			(effects
 				(font
@@ -9848,7 +9848,7 @@
 				(hide yes)
 			)
 		)
-		(property "Modelo" "Kefa KF142R-5.08-3P"
+		(property "Modelo" "WAGO 2601-1103"
 			(at 401.32 228.6 0)
 			(effects
 				(font
@@ -9857,7 +9857,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Borne de mola com tecla, passo 5,08 mm, 15 A, fio de até 1,5 mm2: abre com o dedo"
+		(property "Description" "Borne de alavanca, passo 3,5 mm, 17,5 A (10 A na UL), fio de 0,14 a 1,5 mm2 decapado em 8 a 9 mm"
 			(at 401.32 228.6 0)
 			(effects
 				(font
@@ -9866,7 +9866,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C475145"
+		(property "LCSC" "C7472698"
 			(at 401.32 228.6 0)
 			(effects
 				(font
@@ -10497,7 +10497,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C18359"
 			(at 132.08 269.24 0)
 			(effects
 				(font
@@ -11421,7 +11421,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "colmeia:KF142R-5.08-3P"
+		(property "Footprint" "TerminalBlock_WAGO:TerminalBlock_WAGO_2601-1103_1x03_P3.50mm_Horizontal"
 			(at 401.32 269.24 0)
 			(effects
 				(font
@@ -11439,7 +11439,7 @@
 				(hide yes)
 			)
 		)
-		(property "Modelo" "Kefa KF142R-5.08-3P"
+		(property "Modelo" "WAGO 2601-1103"
 			(at 401.32 269.24 0)
 			(effects
 				(font
@@ -11448,7 +11448,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Borne de mola com tecla, passo 5,08 mm, 15 A, fio de até 1,5 mm2: abre com o dedo"
+		(property "Description" "Borne de alavanca, passo 3,5 mm, 17,5 A (10 A na UL), fio de 0,14 a 1,5 mm2 decapado em 8 a 9 mm"
 			(at 401.32 269.24 0)
 			(effects
 				(font
@@ -11457,7 +11457,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C475145"
+		(property "LCSC" "C7472698"
 			(at 401.32 269.24 0)
 			(effects
 				(font

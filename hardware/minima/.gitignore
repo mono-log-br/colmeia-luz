@@ -4,3 +4,5 @@ colmeia.net
 drc.json
 erc.rpt
 fp-info-cache
+*.kicad-save-*
+rotear.log

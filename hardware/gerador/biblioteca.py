@@ -116,11 +116,14 @@ def ilha_smd(num, x, y, l, a):
     return ('\t(pad "%s" smd rect (at %g %g) (size %g %g) (layers "F.Cu" "F.Paste" "F.Mask"))\n' % (num, x, y, l, a))
 
 
-def footprint(nome, descricao, corpo, tipo, itens, modelo=''):
+def footprint(nome, descricao, corpo, tipo, itens, modelo='', ocupa=None):
     letra = '(effects (font (size 1 1) (thickness 0.15)))'
     x0, y0, x1, y1 = corpo
     xm = (x0 + x1) / 2
-    itens += retangulo(x0, y0, x1, y1, 'F.Fab', 0.1) + retangulo(x0 - 0.8, y0 - 0.3, x1 + 0.8, y1 + 0.3, 'F.CrtYd', 0.05)
+    # ocupa: retângulos que tocam a placa, quando o corpo fica suspenso e cabe peça embaixo
+    itens += retangulo(x0, y0, x1, y1, 'F.Fab', 0.1)
+    for r in ocupa or [(x0 - 0.8, y0 - 0.3, x1 + 0.8, y1 + 0.3)]:
+        itens += retangulo(*r, 'F.CrtYd', 0.05)
     if modelo:
         itens += ('\t(model "${KIPRJMOD}/modelos/%s.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))\n'
                   % modelo)
@@ -185,7 +188,8 @@ def waveshare():
         itens += ilha(str(9 - k), 2.54 * k, 17.78, 1.7, 1.0)
     return footprint('Waveshare_ESP32-C6-LCD-1.47',
                      'Waveshare ESP32-C6-LCD-1.47 em 2 soquetes 1x9, tela para cima, USB para a esquerda',
-                     (MOD_X0, MOD_Y0, MOD_X0 + MOD_L, MOD_Y0 + MOD_A), 'through_hole', itens, 'waveshare')
+                     (MOD_X0, MOD_Y0, MOD_X0 + MOD_L, MOD_Y0 + MOD_A), 'through_hole', itens, 'waveshare',
+                     [(-1.6, y - 1.6, 21.9, y + 1.6) for y in (0, 17.78)])
 
 
 # ---------------------------------------------------------------- caixas 3D (VRML; 1 unidade = 2,54 mm, y para cima)

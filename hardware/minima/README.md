@@ -1,10 +1,11 @@
 # Placa mínima
 
-Uma placa barata, com caixa impressa em 3D: soquete para a controladora pronta com tela (Waveshare ESP32-C6-LCD-1.47, a do protótipo),
-conversor de nível e uma proteção eletrônica de corrente por canal. Foram estudados 2, 4 e 8 canais; **a escolhida é a de 4**.
+Uma placa barata, com caixa impressa em 3D: soquete para a controladora pronta com tela (Waveshare
+ESP32-C6-LCD-1.47, a do protótipo), conversor de nível e uma proteção eletrônica de corrente por canal. Foram estudados
+2, 4 e 8 canais; **a escolhida é a de 4**.
 
-**Situação em 12/12/2026: os três esquemáticos estão prontos e conferidos; as peças estão numa posição proposta, sem
-trilhas.** Não há arquivo de fabricação. Nada foi comprado nem montado.
+**Situação em 12/12/2026: a placa de 4 canais está roteada, com ERC e DRC sem violações, e tem arquivos de fabricação para
+um lote de 5.** Nada foi comprado, montado nem testado. As de 2 e 8 canais ficaram no estudo, sem trilhas.
 
 | 2 canais, 54 x 60 mm | 4 canais, 88 x 52 mm | 8 canais, 88 x 88 mm |
 | --- | --- | --- |
@@ -20,7 +21,7 @@ Esquemáticos: [2 canais](2-canais/esquematico.pdf), [4 canais](4-canais/esquema
 | Proteção | TPS259531 | SY6280 | SY6280 |
 | Corrente garantida por canal | cerca de 3,7 A | 1,4 A | 1,4 A |
 | Limite nominal por canal | 4 A | 1,9 A | 1,9 A |
-| Peças por placa | US$ 3,56 | US$ 3,06 | US$ 5,20 |
+| Peças por placa, com bornes KF142R | US$ 3,56 | US$ 3,06 | US$ 5,20 |
 | Placa montada, 5 unidades | R$ 148 | R$ 145 | R$ 176 |
 | Placa montada, 30 unidades | R$ 71 | R$ 69 | R$ 104 |
 | Com a controladora, 30 unidades | R$ 213 | R$ 211 | R$ 245 |
@@ -38,24 +39,40 @@ Os valores têm imposto de importação e não têm frete nem fonte. A conta est
 
 Duas peças de PETG, sem suporte, cerca de 40 g no total: [base](caixa/base.stl) e [tampa](caixa/tampa.stl). Mede
 94 x 58 x 24 mm, 117 mm com as orelhas de fixação. Fecha com 4 parafusos M3 x 12 por baixo, que atravessam a placa e
-abrem a rosca na tampa. A tela, os LEDs e as teclas dos bornes ficam à mostra; a USB-C e o BOOT (com um clipe) têm furo.
+abrem a rosca na tampa. A tela, os LEDs e as alavancas dos bornes ficam à mostra, com os
+canais gravados na tampa (F1, F2, T1, T2 e +, D, −); a USB-C e o BOOT (com um clipe) têm furo.
 É plástico porque a antena fica dentro. Não é vedada contra água nem poeira.
 
 Material: R$ 8 a R$ 20 por caixa, a R$ 0,20 a R$ 0,50 por grama; serviço de impressão cobra mais, peça cotação.
 
-## Bornes WAGO
+## Bornes
 
-A placa usa bornes KF142R (mola com tecla), compatíveis no uso. Troca dos 5 bornes por WAGO originais, acréscimo por
-placa, com imposto e sem frete; o preço do borne de 2 vias em quantidade é estimado:
+A placa de 4 canais usa WAGO 2601 de alavanca: 2601-1102 na entrada e 2601-1103 nas fitas. Fio de 0,14 a 1,5 mm²,
+decapado em 8 a 9 mm: levante a alavanca, ponha o fio, abaixe. 17,5 A pela IEC e 10 A pela UL.
 
-| Borne | 5 placas | 30 placas |
+São a maior parte do custo. Um lote de 5, tudo comprado e montado pela JLCPCB, com imposto e sem frete:
+
+| Por placa | KF142R | WAGO 2601 |
 | --- | --- | --- |
-| KF142R, o do projeto | R$ 14 no total, já na conta | R$ 14 no total, já na conta |
-| WAGO 236 (mola) | + R$ 134 | + R$ 91 |
-| WAGO 2601 (alavanca, passo de 3,5 mm, fio até 1,5 mm²) | + R$ 135 | + R$ 90 |
-| WAGO 2604 (alavanca, passo de 5 mm) | + R$ 210 | + R$ 155 |
+| Os 5 bornes | R$ 14 | R$ 225 |
+| Placa montada | R$ 145 | R$ 356 |
+| Com a controladora | R$ 287 | R$ 497 |
 
-Qualquer WAGO muda o desenho dos furos e a frente da caixa.
+A JLCPCB tinha 96 unidades do 2601-1103 em 12/12/2026; o lote usa 20. O KF142R não entra nos mesmos furos.
+
+## Fabricação
+
+Em [4-canais/fabricacao](4-canais/fabricacao): `gerbers.zip`, `bom.csv` e `posicoes.csv`, no formato da JLCPCB. Placa de
+2 camadas, 88 x 52 mm, 1,6 mm, cobre de 1 oz (35 µm), montagem no lado de cima.
+
+- **Confira a rotação de cada peça na tela de montagem do pedido**, sobretudo Q1, D1, D2, C1, U2, U11 a U14 e os LEDs.
+  A convenção da JLCPCB difere da do KiCad, e as rotações do arquivo não foram testadas lá.
+- S1 e S2 são os soquetes da controladora. Ela é comprada à parte, na versão com pinos (final -M).
+- Com os 4 canais no limite (7,6 A), [queda.py](queda.py) calcula no máximo 24 mV de queda na faixa de 5 V e menos de
+  0,3 W de perda no cobre da placa.
+
+Primeira ligação: sem a controladora e sem fitas, com fonte de bancada em 5 V e limite de 0,5 A, meça 5 V em cada borne
+e veja os 4 LEDs. Só depois encaixe a controladora, com a USB-C para a borda, e ligue uma fita por vez.
 
 ## Como a proteção funciona
 
@@ -95,8 +112,7 @@ Os GPIO4 e 5 também vão ao leitor de cartão da controladora: com 4 ou 8 canai
 
 ## O que falta
 
-1. Rotear a placa de 4 canais, passar o DRC e gerar os arquivos de fabricação.
-2. Conferir com a peça na mão: o encaixe da controladora nos soquetes, a posição da USB-C e do BOOT nos furos
+Conferir com a peça na mão: o encaixe da controladora nos soquetes, a posição da USB-C e do BOOT nos furos
    da caixa, o Wi-Fi com a caixa fechada, os bornes e o aquecimento das chaves com um canal
    no limite e em curto.
 
@@ -106,8 +122,8 @@ Na pasta `hardware`, com o KiCad 10 e Python:
 
 - `python -X utf8 gerador/gerar.py minima` refaz os esquemáticos, roda o ERC e confere as ligações. A lista de peças está
   só em [projeto.py](projeto.py).
-- `python -X utf8 minima/posicionar.py`, com o Python do KiCad, refaz as posições e as imagens.
-
+- Com o Python do KiCad, nesta ordem: `minima/posicionar.py 4` (posições), `minima/rotear.py` (trilhas e DRC),
+  `minima/queda.py` (queda de tensão) e `minima/fabricar.py` (arquivos de fabricação).
 - Na pasta `caixa`: `npm install`, `node caixa.mjs` (gera os STL e confere que nada encosta na placa) e `sh montar.sh`
   (imagens).
 

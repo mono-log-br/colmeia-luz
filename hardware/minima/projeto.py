@@ -1,5 +1,6 @@
 """Placa mínima da colmeia: só a placa, com soquete para a controladora pronta com tela (Waveshare ESP32-C6-LCD-1.47, a
-do protótipo), o conversor de nível e uma proteção eletrônica de corrente por canal. Em 2, 4 e 8 canais.
+do protótipo), o conversor de nível e uma proteção eletrônica de corrente por canal. Em 2, 4 e 8 canais; a escolhida é a de 4, com bornes
+WAGO 2601 de alavanca. As outras ficaram no estudo, com bornes KF142R.
 
   - Entrada de 5 V com proteção contra polo invertido (Q1) e contra surto (D1).
   - Cada canal tem uma chave eletrônica no +5 V. No excesso de corrente ela segura o valor, esquenta, desliga e religa
@@ -20,7 +21,8 @@ R0805 = 'Resistor_SMD:R_0805_2012Metric'
 C0805 = 'Capacitor_SMD:C_0805_2012Metric'
 SMA = 'Diode_SMD:D_SMA'
 BORNE = 'Borne de mola com tecla, passo 5,08 mm, 15 A, fio de até 1,5 mm2: abre com o dedo'
-LCSC_R = {'10k': 'C17414', '330': 'C17630', '1k': 'C17513'}
+WAGO = ('Borne de alavanca, passo 3,5 mm, 17,5 A (10 A na UL), fio de 0,14 a 1,5 mm2 decapado em 8 a 9 mm')
+LCSC_R = {'10k': 'C17414', '330': 'C17630', '1k': 'C17513', '3k6': 'C18359'}
 
 # GPIO de cada canal, e o pino dele no módulo (numeração do fabricante)
 PINO_DO_GPIO = {0: '13', 1: '14', 2: '15', 3: '16', 4: '17', 5: '18', 18: '2', 19: '3'}
@@ -47,8 +49,16 @@ def pecas_de(canais):
              {'10uF': 'C15850', '100nF': 'C49678'}[valor])
 
     G = 'Entrada de 5 V'
-    peca('J1', 'Connector_Generic:Conn_01x02', '5V', 'colmeia:KF142R-5.08-2P', {'1': 'ENTRADA_5V', '2': 'GND'},
-         'Kefa KF142R-5.08-2P', BORNE, G, 'C475144', 'mao')
+    def borne(ref, nome, vias, pinos, grupo):
+        simbolo = 'Connector_Generic:Conn_01x%02d' % vias
+        if len(canais) == 4:
+            peca(ref, simbolo, nome, 'TerminalBlock_WAGO:TerminalBlock_WAGO_2601-110%d_1x%02d_P3.50mm_Horizontal'
+                 % (vias, vias), pinos, 'WAGO 2601-110%d' % vias, WAGO, grupo, {2: 'C7509568', 3: 'C7472698'}[vias], 'mao')
+        else:
+            peca(ref, simbolo, nome, 'colmeia:KF142R-5.08-%dP' % vias, pinos, 'Kefa KF142R-5.08-%dP' % vias, BORNE, grupo,
+                 {2: 'C475144', 3: 'C475145'}[vias], 'mao')
+
+    borne('J1', '5V', 2, {'1': 'ENTRADA_5V', '2': 'GND'}, G)
     peca('Q1', 'Transistor_FET:Q_PMOS_GDS', 'AOD403', 'Package_TO_SOT_SMD:TO-252-2',
          {'1': 'PORTA', '2': 'ENTRADA_5V', '3': '5V'}, 'AOD403',
          'P-MOSFET 30 V, 11,5 mohm com porta de 4,5 V: protege contra o polo invertido. Só o C5224305: outros AOD403 '
@@ -101,8 +111,7 @@ def pecas_de(canais):
              'Aceso = há 5 V no borne', G, 'C2297')
         resistor('R%d' % (base + 2), '10k', 'SAIDA%d' % n, 'GND', 'Dado em baixo enquanto o ESP32 liga', G)
         resistor('R%d' % (base + 3), '330', 'DADOS%d' % n, 'DADO%d' % n, 'Em série com o dado', G)
-        peca('J%d' % (n + 1), 'Connector_Generic:Conn_01x03', nome, 'colmeia:KF142R-5.08-3P',
-             {'1': v, '2': 'DADO%d' % n, '3': 'GND'}, 'Kefa KF142R-5.08-3P', BORNE, G, 'C475145', 'mao')
+        borne('J%d' % (n + 1), nome, 3, {'1': v, '2': 'DADO%d' % n, '3': 'GND'}, G)
     return lista
 
 
