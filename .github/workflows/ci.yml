@@ -56,3 +56,5 @@ jobs:
             firmware/build/ota_data_initial.bin
             firmware/build/flasher_args.json
           if-no-files-found: error
+          # O padrão (90 dias) enchia o armazenamento do Actions da conta
+          retention-days: 14
