@@ -13,3 +13,5 @@
 - Nada de dado de cliente (nome, marca, códigos, quantidades): exemplos são inventados.
 - Nada de secure boot, flash encryption ou NVS cifrada (queimam eFuse): o dono decidiu que o aparelho, que só
   acende luz, fica sem assinatura (ver a seção Produção do README).
+- Catástrofe (VPS perdida ou invadida, ninguém da equipe disponível)? Siga o
+  [CONTINUIDADE.md](https://github.com/mono-log-br/infra/blob/main/CONTINUIDADE.md) do infra.
