@@ -101,6 +101,25 @@ def simbolo_tps2595():
                               ('1', 'dVdt', 'passive')], 5.08))
 
 
+def simbolo_mx26631():
+    return simbolo('MX26631S', 'U', 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm',
+                   'https://www.lcsc.com/product-detail/C34376142.html',
+                   'Fusível eletrônico de 4,5 a 40 V, limite ajustável de 0,6 a 3 A; religa sozinho',
+                   (-7.62, 7.62, 7.62, -7.62),
+                   esquerda([('1', 'IN', 'power_in'), ('2', 'IN', 'passive'), ('4', 'UVLO', 'input'),
+                             ('3', 'GND', 'power_in')], 5.08)
+                   + direita([('7', 'OUT', 'power_out'), ('8', 'OUT', 'passive'), ('6', 'ILIM', 'passive'),
+                              ('5', '~{SHDN}', 'input')], 5.08))
+
+
+def simbolo_ap63205():
+    return simbolo('AP63205', 'U', 'Package_TO_SOT_SMD:TSOT-23-6', 'https://www.lcsc.com/product-detail/C2071056.html',
+                   'Conversor abaixador de 3,8 a 32 V para 5 V fixos, 2 A; com a entrada em 5 V só deixa passar',
+                   (-7.62, 5.08, 7.62, -5.08),
+                   esquerda([('3', 'VIN', 'power_in'), ('2', 'EN', 'input'), ('4', 'GND', 'power_in')], 2.54)
+                   + direita([('5', 'SW', 'passive'), ('6', 'BST', 'passive'), ('1', 'FB', 'input')], 2.54))
+
+
 # ---------------------------------------------------------------- footprints (y para baixo)
 def retangulo(x0, y0, x1, y1, camada, w):
     return ('\t(fp_rect (start %g %g) (end %g %g) (stroke (width %g) (type solid)) (fill no) (layer "%s"))\n'
@@ -223,7 +242,8 @@ def modelo_waveshare():
 
 
 SIMBOLOS = {'WIZ850io': simbolo_wiz850io, 'ESP32-C6-LCD-1.47': simbolo_waveshare, 'SY6280': simbolo_sy6280,
-            '74AHCT245_A_para_B': simbolo_74ahct245, 'TPS2595x1': simbolo_tps2595}
+            '74AHCT245_A_para_B': simbolo_74ahct245, 'TPS2595x1': simbolo_tps2595,
+            'MX26631S': simbolo_mx26631, 'AP63205': simbolo_ap63205}
 FOOTPRINTS = {'ESP32-C6-MINI-1U': esp32, 'WIZ850io': wiz850io,
               'PortaFusivelMini_Littelfuse_01530008': porta_fusivel, 'Waveshare_ESP32-C6-LCD-1.47': waveshare}
 
