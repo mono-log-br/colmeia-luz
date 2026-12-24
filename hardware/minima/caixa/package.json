@@ -1,0 +1,7 @@
+{
+  "name": "colmeia-placa-minima-caixa",
+  "private": true,
+  "type": "module",
+  "scripts": { "gerar": "node caixa.mjs" },
+  "dependencies": { "esbuild": "^0.28.2", "manifold-3d": "^3.0.0", "three": "^0.187.0" }
+}

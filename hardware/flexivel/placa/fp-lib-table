@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "colmeia")(type "KiCad")(uri "${KIPRJMOD}/colmeia.pretty")(options "")(descr "Biblioteca da placa da colmeia"))
+)

@@ -64,6 +64,10 @@ simulador/                    Node 22, sem dependências
   lib/                        leitor SSE, mapa/grade, desenho, regras, servidor, desenho no terminal
   testes/                     node --test
 hardware/README.md            ligação, peças, montagem e corrente
+hardware/completa/            placa e caixa da versão completa (KiCad, modelo 3D, custo); ainda sem rotear
+hardware/minima/              placa barata de 4 canais com soquete para a controladora com tela, e caixa impressa em 3D
+hardware/flexivel/            a placa mínima com entrada de 5 a 24 V; roteada, ainda sem orçamento
+hardware/gerador/             scripts que geram os esquemáticos das três
 hardware/LICENSE              CERN-OHL-P-2.0 (o hardware)
 LICENSE                       MIT (firmware, simulador, scripts e documentação)
 scripts/conferir-codificacao.sh   UTF-8 sem BOM e LF em todo arquivo

@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "colmeia")(type "KiCad")(uri "${KIPRJMOD}/colmeia.kicad_sym")(options "")(descr "Biblioteca da placa da colmeia"))
+)
