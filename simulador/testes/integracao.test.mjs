@@ -197,6 +197,45 @@ test('colmeia só com a frente: o que é de trás vem para a frente', async () =
   });
 });
 
+test('bancada: o quadro escolhido à mão vai para o aparelho e segura o cenário; o brilho manda o mapa de novo', async () => {
+  await comServidor({ soFrente: true }, async (falso, api) => {
+    const ap = new Aparelho({ api, token: 'token-falso-de-teste' });
+    const tipos = [];
+    ap.on('evento', (t) => tipos.push(t));
+    const rodando = ap.rodar();
+    await esperarAte(() => ap.quadro !== null);
+
+    const pagina = await fetch(`${api}/bancada`);
+    assert.equal(pagina.status, 200);
+    assert.match(await pagina.text(), /Bancada da luz/);
+    const { mapa } = await (await fetch(`${api}/bancada/mapa`)).json();
+    assert.equal(mapa.nichos.length, 24);
+
+    const enviar = (caminho, corpo) =>
+      fetch(`${api}${caminho}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+    const r = await enviar('/bancada/quadro', { acesos: [{ n: 'C3', l: 'T', t: 'B', c: '00C853', r: 'F' }] });
+    assert.deepEqual(await r.json(), { conexoes: 1 });
+    await esperarAte(() => ap.quadro.seq === 2);
+    assert.deepEqual(ap.quadro.acesos.map((a) => `${a.nicho}${a.lado}`), ['C3F']); // só frente: T vai para F
+    falso.mostrarPasso(2); // o cenário não passa por cima do quadro à mão
+    await esperarAte(() => ap.quadro.seq === 3);
+    assert.deepEqual(ap.quadro.acesos.map((a) => a.nicho), ['C3']);
+
+    assert.equal((await enviar('/bancada/quadro', { acesos: 'nada' })).status, 400);
+    assert.equal((await enviar('/bancada/brilho', { brilho: 0 })).status, 400);
+    const antes = tipos.filter((t) => t === 'mapa').length;
+    assert.equal((await enviar('/bancada/brilho', { brilho: 90 })).status, 200);
+    await esperarAte(() => tipos.filter((t) => t === 'mapa').length === antes + 1 && ap.quadro?.seq === 4);
+    assert.equal(falso.mapa.limites.brilho, 90);
+
+    assert.equal((await enviar('/bancada/cenario', {})).status, 200);
+    await esperarAte(() => ap.quadro.seq === 5);
+    assert.deepEqual(ap.quadro.acesos.map((a) => a.nicho), ['B4', 'A2']);
+    ap.parar();
+    await rodando;
+  });
+});
+
 test('versão abaixo da mínima: não acende e pede a atualização', async () => {
   const versao = { atual: 102, minima: 101, url: '/colmeia-luz.bin', sha256: '0'.repeat(64) };
   await comServidor({ versao }, async (_falso, api) => {
