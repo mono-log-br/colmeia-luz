@@ -24,7 +24,14 @@ static void IRAM_ATTR enviar(uint32_t rgb)
 {
     const uint32_t por_us = esp_rom_get_cpu_ticks_per_us();
     const uint32_t t0h = por_us * 35 / 100, t1h = por_us * 70 / 100, periodo = por_us * 125 / 100;
+    /* Do GPIO 32 em diante (o LED do ESP32-S3-LCD-1.47B é o 38) o pino fica no segundo registrador. */
+#if CONFIG_COLMEIA_GPIO_LED_PLACA >= 32
+    const uint32_t pino = 1u << (CONFIG_COLMEIA_GPIO_LED_PLACA - 32);
+    const uint32_t reg_alto = GPIO_OUT1_W1TS_REG, reg_baixo = GPIO_OUT1_W1TC_REG;
+#else
     const uint32_t pino = 1u << CONFIG_COLMEIA_GPIO_LED_PLACA;
+    const uint32_t reg_alto = GPIO_OUT_W1TS_REG, reg_baixo = GPIO_OUT_W1TC_REG;
+#endif
     portENTER_CRITICAL(&trava);
     /* A primeira volta do laço sai lenta (medido na placa: 264 ciclos de nível alto em vez de 64, 1,65 µs em vez de
      * 0,4), e o LED lia o primeiro bit como 1: "apagado" virava vermelho a meia força. Por isso a volta 24 é de
@@ -33,10 +40,10 @@ static void IRAM_ATTR enviar(uint32_t rgb)
         uint32_t bit = i == 24 ? 0 : pino;
         uint32_t alto = i < 24 && ((rgb >> i) & 1) ? t1h : t0h;
         uint32_t inicio = esp_cpu_get_cycle_count();
-        REG_WRITE(GPIO_OUT_W1TS_REG, bit);
+        REG_WRITE(reg_alto, bit);
         while (esp_cpu_get_cycle_count() - inicio < alto) {
         }
-        REG_WRITE(GPIO_OUT_W1TC_REG, bit);
+        REG_WRITE(reg_baixo, bit);
         while (esp_cpu_get_cycle_count() - inicio < periodo) {
         }
     }

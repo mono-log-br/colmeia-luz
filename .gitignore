@@ -17,3 +17,6 @@ node_modules/
 
 .vscode/
 .DS_Store
+firmware/build-s3/
+firmware/sdkconfig.s3
+firmware/sdkconfig.s3.old
